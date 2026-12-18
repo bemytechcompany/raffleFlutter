@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
+import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/features/raffles/domain/buyer_identity.dart';
+import 'package:raffle/features/raffles/presentation/selection/number_list_parser.dart';
+import 'buyer_name_field.dart';
+import 'buyer_ticket_dialog.dart';
 import 'ticket_export_widget.dart';
 
 class TicketInfoModal extends StatefulWidget {
@@ -11,11 +16,24 @@ class TicketInfoModal extends StatefulWidget {
     required this.raffle,
     required this.onClose,
     required this.onEdit,
+    this.loadBuyerTickets,
+    this.onSelectTickets,
+    this.loadKnownBuyers,
   });
   final Ticket? ticket;
   final Raffle raffle;
   final VoidCallback onClose;
   final Function(Ticket) onEdit;
+
+  /// Todos los boletos del comprador de este, para «Pedro tiene 3 números».
+  final Future<List<Ticket>> Function(Ticket ticket)? loadBuyerTickets;
+
+  /// «Seleccionarlos»: la pantalla cierra la ficha y entra en modo selección
+  /// con esos números.
+  final void Function(List<Ticket> tickets)? onSelectTickets;
+
+  /// Compradores que ya tiene la rifa, para sugerirlos al escribir el nombre.
+  final Future<List<BuyerGroup>> Function()? loadKnownBuyers;
 
   @override
   State<TicketInfoModal> createState() => _TicketInfoModalState();
@@ -40,11 +58,23 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
   /// Índice de la pestaña de vista previa.
   static const int _previewTab = 0;
 
+  final _nameFocus = FocusNode();
+
+  /// Los boletos de este comprador, incluido el que se está viendo.
+  List<Ticket> _buyerTickets = const [];
+
+  List<BuyerGroup> _knownBuyers = const [];
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _ticket = widget.ticket;
+    final ticket = widget.ticket;
+    if (ticket != null) _loadBuyerTickets(ticket);
+    widget.loadKnownBuyers?.call().then((buyers) {
+      if (mounted) setState(() => _knownBuyers = buyers);
+    });
     _status = widget.ticket?.status ?? 'available';
     
     // Inicializar los controladores de texto de forma segura para iOS
@@ -101,7 +131,94 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
     _animationController.dispose();
     _nameCtrl.dispose();
     _contactCtrl.dispose();
+    _nameFocus.dispose();
     super.dispose();
+  }
+
+  /// Busca los demás números de quien tiene [ticket].
+  ///
+  /// Tras guardar se llama con el boleto ya cambiado, pero el guardado va por
+  /// el bloc y puede no haber llegado a la base todavía; por eso el boleto
+  /// que se está viendo se reemplaza siempre por la versión de [ticket].
+  Future<void> _loadBuyerTickets(Ticket ticket) async {
+    final load = widget.loadBuyerTickets;
+    final key = buyerKeyOf(ticket);
+    if (load == null || key == null) {
+      if (_buyerTickets.isNotEmpty) setState(() => _buyerTickets = const []);
+      return;
+    }
+    final loaded = await load(ticket);
+    if (!mounted) return;
+    final merged = [
+      ...loaded.where((t) => t.number != ticket.number && buyerKeyOf(t) == key),
+      ticket,
+    ]..sort((a, b) => a.number.compareTo(b.number));
+    setState(() => _buyerTickets = merged);
+  }
+
+  /// «Pedro tiene 3 números: 05, 12, 47», con enviar el boleto de todos y
+  /// seleccionarlos para cambiarlos de una vez.
+  Widget _buildBuyerTicketsCard() {
+    final tickets = _buyerTickets;
+    final count = tickets.length;
+    final name = (_ticket?.buyerName ?? '').trim();
+    final numbers = shortNumberList(
+      tickets.map((t) => t.number).toList(),
+      widget.raffle.formatTicketNumber,
+    );
+    final onSelect = widget.onSelectTickets;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: _getSpacing(context, 16)),
+      padding: EdgeInsets.all(_getSpacing(context, 16)),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${name.isEmpty ? 'Este comprador' : name} tiene $count números: '
+            '$numbers',
+            style: TextStyle(
+              color: AppColors.text,
+              fontWeight: FontWeight.bold,
+              fontSize: _getFontSize(context, 15),
+            ),
+          ),
+          SizedBox(height: _getSpacing(context, 12)),
+          ElevatedButton.icon(
+            onPressed: () => showBuyerTicketDialog(
+              context,
+              raffle: widget.raffle,
+              tickets: tickets,
+            ),
+            icon: const Icon(Icons.confirmation_number),
+            label: Text('Enviar boleto con los $count'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.buttonGreenBackground,
+              foregroundColor: AppColors.buttonGreenForeground,
+              side: const BorderSide(color: AppColors.buttonGreenBorder),
+            ),
+          ),
+          // Seleccionarlos solo tiene sentido si la rifa admite cambios.
+          if (onSelect != null && !widget.raffle.isLocked) ...[
+            SizedBox(height: _getSpacing(context, 8)),
+            OutlinedButton.icon(
+              onPressed: () => onSelect(tickets),
+              icon: const Icon(Icons.checklist),
+              label: const Text('Seleccionarlos'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                side: const BorderSide(color: AppColors.textSecondary),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   // Función para obtener el factor de escala basado en el ancho de pantalla
@@ -192,6 +309,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
     // comprador ahí mismo, con el estado ya actualizado.
     setState(() => _ticket = updatedTicket);
     _tabController.animateTo(_previewTab);
+    _loadBuyerTickets(updatedTicket);
 
     // TalkBack lee el SnackBar: con número y comprador, quien no ve la
     // pantalla sabe exactamente qué quedó guardado.
@@ -506,9 +624,17 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                         ),
                       ],
                     ),
-                    child: TextField(
-                      key: ValueKey('name_${widget.ticket?.number}_${widget.ticket?.buyerName}'),
+                    // Sugiere a los compradores que ya tiene la rifa; elegir
+                    // uno llena también el contacto.
+                    child: BuyerNameField(
+                      fieldKey: ValueKey('name_${widget.ticket?.number}_${widget.ticket?.buyerName}'),
                       controller: _nameCtrl,
+                      focusNode: _nameFocus,
+                      knownBuyers: _knownBuyers,
+                      onSelected: (buyer) => setState(() {
+                        _contactCtrl.text = buyer.contact;
+                        _errors.remove('contact');
+                      }),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: _getFontSize(context, 14),
@@ -940,14 +1066,22 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                         ),
                         child: SingleChildScrollView(
                           padding: EdgeInsets.all(_getSpacing(context, 20)),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(1),
-                            child: TicketExportWidget(
-                              // `_ticket`, no `widget.ticket`: tras guardar,
-                              // la previa debe mostrar el estado nuevo.
-                              ticket: _ticket!,
-                              raffle: widget.raffle,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_buyerTickets.length > 1)
+                                _buildBuyerTicketsCard(),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(1),
+                                child: TicketExportWidget(
+                                  // `_ticket`, no `widget.ticket`: tras
+                                  // guardar, la previa debe mostrar el estado
+                                  // nuevo.
+                                  ticket: _ticket!,
+                                  raffle: widget.raffle,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

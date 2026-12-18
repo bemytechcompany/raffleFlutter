@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:raffle/core/share/share_origin.dart';
 import 'package:raffle/core/theme/app_colors.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
@@ -307,6 +308,8 @@ class _BuyersListPageState extends State<BuyersListPage> {
             ? 'Excel'
             : 'CSV';
     final messenger = ScaffoldMessenger.of(context);
+    // Antes del primer await: en iPad la hoja de compartir lo necesita.
+    final shareOrigin = shareOriginOf(context);
 
     if (_loadingAvailable) return;
     if (_filteredTickets.isEmpty) {
@@ -358,6 +361,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
         ShareParams(
           files: [XFile(file.path, mimeType: mimeType)],
           subject: '$title - ${widget.raffle.name}',
+          sharePositionOrigin: shareOrigin,
         ),
       );
     } catch (e) {

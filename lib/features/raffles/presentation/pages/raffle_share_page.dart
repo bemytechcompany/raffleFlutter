@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:raffle/core/money/money.dart';
+import 'package:raffle/core/share/share_origin.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../domain/entities/raffle.dart';
@@ -223,6 +224,8 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
   }
 
   Future<void> _shareImage(Uint8List pngBytes) async {
+    // Antes del primer await: en iPad la hoja de compartir lo necesita.
+    final shareOrigin = shareOriginOf(context);
     final tempDir = await getTemporaryDirectory();
     final file = File('${tempDir.path}/${_exportFileName()}.png');
     await file.writeAsBytes(pngBytes, flush: true);
@@ -230,6 +233,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
       ShareParams(
         files: [XFile(file.path)],
         text: messageController.text,
+        sharePositionOrigin: shareOrigin,
       ),
     );
   }
@@ -242,11 +246,13 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
       widget.tickets,
       note: messageController.text,
     );
+    final shareOrigin = shareOriginOf(context);
     try {
       await SharePlus.instance.share(
         ShareParams(
           text: message,
           subject: 'Números disponibles - ${widget.raffle.name}',
+          sharePositionOrigin: shareOrigin,
         ),
       );
     } catch (e) {

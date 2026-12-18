@@ -42,10 +42,15 @@ String buildAvailableNumbersMessage(
 ///
 /// En una rifa de diez mil números la lista completa no cabe en un mensaje,
 /// y "05 a 09" se escucha mejor que cinco números seguidos.
+///
+/// En pantalla, donde el espacio es poco, la selección usa `40–41`:
+/// [separator] cambia el " a " y [minRun] el largo mínimo del tramo.
 String compressNumberRanges(
   List<int> sortedNumbers,
-  String Function(int) format,
-) {
+  String Function(int) format, {
+  String separator = ' a ',
+  int minRun = 3,
+}) {
   final parts = <String>[];
   var i = 0;
   while (i < sortedNumbers.length) {
@@ -54,8 +59,9 @@ String compressNumberRanges(
         sortedNumbers[j + 1] == sortedNumbers[j] + 1) {
       j++;
     }
-    if (j - i >= 2) {
-      parts.add('${format(sortedNumbers[i])} a ${format(sortedNumbers[j])}');
+    if (j - i + 1 >= minRun) {
+      parts.add(
+          '${format(sortedNumbers[i])}$separator${format(sortedNumbers[j])}');
     } else {
       for (var k = i; k <= j; k++) {
         parts.add(format(sortedNumbers[k]));

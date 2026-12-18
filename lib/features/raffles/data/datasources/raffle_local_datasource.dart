@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:sqflite/sqflite.dart';
 
 import 'package:raffle/core/db/app_database.dart';
@@ -255,6 +257,26 @@ class RaffleLocalDatasource {
     return rows.isEmpty ? null : rows.first;
   }
 
+  /// Los boletos de la rifa con esos números, ordenados. Los que no existen
+  /// simplemente no aparecen: así quien llama sabe cuáles no son de la rifa.
+  Future<List<Map<String, dynamic>>> getTicketsByNumbers(
+    int raffleId,
+    List<int> numbers,
+  ) async {
+    if (numbers.isEmpty) return const [];
+    final db = await _db;
+    final rows = <Map<String, dynamic>>[];
+    for (final chunk in _chunks(numbers.toSet().toList())) {
+      rows.addAll(await db.query(
+        'tickets',
+        where: 'raffle_id = ? AND number IN (${_marks(chunk.length)})',
+        whereArgs: [raffleId, ...chunk],
+      ));
+    }
+    rows.sort((a, b) => (a['number'] as int).compareTo(b['number'] as int));
+    return rows;
+  }
+
   // --------------------------------------------------------------------
   // Escritura
   // --------------------------------------------------------------------
@@ -323,6 +345,101 @@ class RaffleLocalDatasource {
       ],
     );
   }
+
+  /// Cambia varios boletos de la rifa a la vez, todos o ninguno.
+  ///
+  /// Aplica la misma regla de `reserved_at` que [updateTicket], fila por
+  /// fila: el `CASE` mira el estado anterior de cada boleto, así que en un
+  /// mismo lote uno que ya estaba reservado conserva su fecha y uno que se
+  /// reserva ahora recibe la de hoy.
+  ///
+  /// Con un estado distinto de `available`, un [buyerName] o [buyerContact]
+  /// `null` conserva el que ya tenía cada boleto. Es lo que necesita «Marcar
+  /// pagados»: pasar a vendido sin pisar el nombre que se escribió en cada
+  /// reserva. Al liberar se borran siempre.
+  Future<void> updateTickets({
+    required int raffleId,
+    required List<int> ticketIds,
+    required String status,
+    String? buyerName,
+    String? buyerContact,
+  }) async {
+    if (ticketIds.isEmpty) return;
+    final db = await _db;
+    final isAvailable = status == 'available';
+    final now = DateTime.now().toDbString();
+
+    await db.transaction((txn) async {
+      // Por tramos: una selección puede tener los diez mil boletos de una
+      // lotería de cuatro cifras y SQLite limita los parámetros por sentencia.
+      for (final chunk in _chunks(ticketIds)) {
+        await txn.rawUpdate(
+          '''
+          UPDATE tickets SET
+            reserved_at = CASE
+              WHEN ? <> 'reserved' THEN NULL
+              WHEN status = 'reserved' THEN reserved_at
+              ELSE ?
+            END,
+            status = ?,
+            ${isAvailable ? 'buyer_name = NULL, buyer_contact = NULL' : 'buyer_name = COALESCE(?, buyer_name), buyer_contact = COALESCE(?, buyer_contact)'}
+          WHERE raffle_id = ? AND id IN (${_marks(chunk.length)})
+          ''',
+          [
+            status,
+            now,
+            status,
+            if (!isAvailable) ...[buyerName, buyerContact],
+            raffleId,
+            ...chunk,
+          ],
+        );
+      }
+    });
+  }
+
+  /// Deja los boletos exactamente como estaban: estado, comprador, contacto y
+  /// fecha de reserva. Es el «Deshacer» de [updateTickets].
+  ///
+  /// No aplica la regla de `reserved_at`: aquí la fecha que llega es la que
+  /// tenía la fila, y recalcularla haría que una reserva de hace una semana
+  /// pareciera de hoy y dejara de avisar.
+  Future<void> restoreTickets(List<TicketModel> tickets) async {
+    final rows = tickets.where((t) => t.id != null).toList();
+    if (rows.isEmpty) return;
+    final db = await _db;
+
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final ticket in rows) {
+        batch.update(
+          'tickets',
+          {
+            'status': ticket.status,
+            'buyer_name': ticket.buyerName,
+            'buyer_contact': ticket.buyerContact,
+            'reserved_at': ticket.reservedAt?.toDbString(),
+          },
+          where: 'id = ? AND raffle_id = ?',
+          whereArgs: [ticket.id, ticket.raffleId],
+        );
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// Parte una lista en tramos que caben en un `IN (...)`.
+  ///
+  /// SQLite admite 999 parámetros por sentencia en las versiones de Android
+  /// más viejas; 500 deja margen para los demás argumentos.
+  static Iterable<List<int>> _chunks(List<int> values) sync* {
+    const size = 500;
+    for (var i = 0; i < values.length; i += size) {
+      yield values.sublist(i, math.min(i + size, values.length));
+    }
+  }
+
+  static String _marks(int count) => List.filled(count, '?').join(', ');
 
   /// Devuelve todos los boletos de una rifa al estado disponible.
   Future<void> releaseTickets(int raffleId) async {

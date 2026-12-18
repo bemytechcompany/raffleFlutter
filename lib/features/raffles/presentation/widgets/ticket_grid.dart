@@ -8,6 +8,8 @@ import 'package:raffle/features/raffles/presentation/bloc/details/raffle_details
 import 'dart:math' as math;
 import 'package:raffle/core/pagination/paged.dart';
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/features/raffles/presentation/selection/number_list_parser.dart';
+import 'package:raffle/features/raffles/presentation/selection/ticket_selection.dart';
 
 class TicketGrid extends StatefulWidget {
   /// Página de boletos que se está mostrando. La trae el bloc con
@@ -19,6 +21,10 @@ class TicketGrid extends StatefulWidget {
   final bool showRandomButton;
   final Function(int)? onPageChanged;
 
+  /// Modo selección de varios números. Sin él la cuadrícula funciona como
+  /// siempre: tocar un número abre su ficha.
+  final TicketSelection? selection;
+
   const TicketGrid({
     super.key,
     required this.page,
@@ -26,6 +32,7 @@ class TicketGrid extends StatefulWidget {
     required this.raffle,
     this.showRandomButton = false,
     this.onPageChanged,
+    this.selection,
   });
 
   @override
@@ -323,31 +330,78 @@ class _TicketGridState extends State<TicketGrid> {
     );
   }
 
+  bool get _selecting => widget.selection?.active ?? false;
+
+  /// Una rifa cerrada o con ganador no admite cambios en bloque: no se puede
+  /// vender ni reservar, y liberar varios de una vez después del sorteo es
+  /// justo el error que no queremos facilitar.
+  bool _canSelect(Raffle raffle) =>
+      widget.selection != null && !raffle.isLocked;
+
   @override
   Widget build(BuildContext context) {
+    final selection = widget.selection;
+    if (selection == null) return _buildContent(context);
+    return ListenableBuilder(
+      listenable: selection,
+      builder: (context, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     return Column(
       children: [
-        // Botón de acción (aleatorio o ver ganador)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 1),
-          child: BlocBuilder<RaffleDetailsBloc, RaffleDetailsState>(
-            builder: (context, state) {
-              if (state is RaffleDetailsLoaded) {
-                final updatedRaffle = state.raffle;
-                return _buildActionButton(updatedRaffle);
-              }
-              return _buildActionButton(widget.raffle);
-            },
+        // Botón de acción (aleatorio o ver ganador). Se oculta mientras se
+        // seleccionan números: un toque de más no debe sortear la rifa.
+        if (!_selecting)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 1),
+            child: BlocBuilder<RaffleDetailsBloc, RaffleDetailsState>(
+              builder: (context, state) {
+                if (state is RaffleDetailsLoaded) {
+                  final updatedRaffle = state.raffle;
+                  return _buildActionButton(updatedRaffle);
+                }
+                return _buildActionButton(widget.raffle);
+              },
+            ),
           ),
-        ),
 
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () => _searchNumber(context),
-            icon: const Icon(Icons.search),
-            label: const Text('Buscar número'),
-          ),
+        // Botones sobre la cuadrícula. «Seleccionar varios» es la entrada que
+        // se descubre sin saber que existe mantener presionado, y la natural
+        // con TalkBack.
+        BlocBuilder<RaffleDetailsBloc, RaffleDetailsState>(
+          builder: (context, state) {
+            final currentRaffle =
+                state is RaffleDetailsLoaded ? state.raffle : widget.raffle;
+            return Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
+                children: [
+                  if (_canSelect(currentRaffle) && !_selecting)
+                    TextButton.icon(
+                      onPressed: () => widget.selection!.start(),
+                      icon: const Icon(Icons.checklist),
+                      label: const Text('Seleccionar varios'),
+                    ),
+                  if (_selecting)
+                    TextButton.icon(
+                      onPressed: () => _addByNumber(context),
+                      icon: const Icon(Icons.playlist_add),
+                      label: const Text('Agregar por número'),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: () => _searchNumber(context),
+                      icon: const Icon(Icons.search),
+                      label: const Text('Buscar número'),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
 
         // Grid de tickets
@@ -553,25 +607,49 @@ class _TicketGridState extends State<TicketGrid> {
     final isWinner = currentRaffle.winningNumber == number;
     final is4Digits = currentRaffle.digitCount >= 4;
     final marker = _statusMarker(ticket.status, isWinner);
+    final selecting = _selecting;
+    final isSelected = selecting && widget.selection!.contains(ticket.number);
+
+    // En modo selección tocar marca o desmarca; fuera de él abre la ficha.
+    // Mantener presionado entra en el modo con ese número ya marcado. El modo
+    // se mira al tocar y no al construir la celda, por si cambió entre medio.
+    void onTap() =>
+        _selecting ? widget.selection!.toggle(ticket) : widget.onTap(ticket);
+    final VoidCallback? onLongPress = !_canSelect(currentRaffle)
+        ? null
+        : () => _selecting
+            ? widget.selection!.toggle(ticket)
+            : widget.selection!.start([ticket]);
+
+    final label = _ticketSemanticsLabel(number, ticket, isWinner);
 
     return Semantics(
       button: true,
-      label: _ticketSemanticsLabel(number, ticket, isWinner),
+      // Solo en modo selección: fuera de él el número no es seleccionable y
+      // TalkBack no debe decir «no seleccionado» en cada celda.
+      selected: selecting ? isSelected : null,
+      label: isSelected ? '$label, seleccionado' : label,
       excludeSemantics: true,
-      onTap: () => widget.onTap(ticket),
+      onTap: onTap,
+      onLongPress: onLongPress,
       child: InkWell(
-        onTap: () => widget.onTap(ticket),
+        onTap: onTap,
+        onLongPress: onLongPress,
         child: Container(
           decoration: BoxDecoration(
             color: isWinner
                 ? Colors.amber.shade200
                 : _getTicketColor(ticket.status),
             borderRadius: BorderRadius.circular(8),
+            // Seleccionado: borde blanco y grueso, además de la marca ✓ de la
+            // esquina; el color solo no basta para quien no lo distingue.
             border: Border.all(
-              color: isWinner
-                  ? Colors.amber.shade700
-                  : _getTicketBorderColor(ticket.status),
-              width: isWinner ? 2 : 1,
+              color: isSelected
+                  ? AppColors.text
+                  : isWinner
+                      ? Colors.amber.shade700
+                      : _getTicketBorderColor(ticket.status),
+              width: isSelected ? 3 : (isWinner ? 2 : 1),
             ),
             boxShadow: isWinner
                 ? [
@@ -625,6 +703,20 @@ class _TicketGridState extends State<TicketGrid> {
                     color: isWinner
                         ? Colors.black87
                         : _getTicketBorderColor(ticket.status),
+                  ),
+                ),
+              // En modo selección cada celda lleva un círculo: vacío si no está
+              // elegida y con ✓ si lo está, como en la galería del teléfono.
+              if (selecting)
+                Positioned(
+                  top: 1,
+                  left: 1,
+                  child: Icon(
+                    isSelected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    size: 12,
+                    color: AppColors.text,
                   ),
                 ),
             ],
@@ -704,6 +796,79 @@ class _TicketGridState extends State<TicketGrid> {
     widget.onTap(ticket);
   }
 
+  /// «Agregar por número» en modo selección: escribir `5, 12, 40-45` y que
+  /// queden seleccionados, estén en la página que estén.
+  ///
+  /// En una lotería de cuatro cifras son cien páginas; buscar el 0745
+  /// recorriendo la cuadrícula no es práctico, y con TalkBack menos.
+  Future<void> _addByNumber(BuildContext context) async {
+    final selection = widget.selection;
+    if (selection == null) return;
+    final bloc = context.read<RaffleDetailsBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final state = bloc.state;
+    final raffle = state is RaffleDetailsLoaded ? state.raffle : widget.raffle;
+
+    final input = await showDialog<String>(
+      context: context,
+      builder: (_) => const _NumberInputDialog(
+        title: 'Agregar por número',
+        actionLabel: 'Agregar',
+        labelText: 'Números',
+        hintText: 'Por ejemplo: 5, 12, 40-45',
+        helperText: 'Sepáralos con comas. Un rango va con guion: 40-45',
+        // Teclado de texto: el numérico de muchos teléfonos no trae coma ni
+        // guion, y sin ellos no se puede escribir una lista.
+        keyboardType: TextInputType.text,
+      ),
+    );
+    final text = input?.trim() ?? '';
+    if (text.isEmpty) return;
+
+    final range = ticketNumberRange(raffle);
+    final parsed = parseNumberList(text, min: range.min, max: range.max);
+    final format = raffle.formatTicketNumber;
+
+    if (parsed.tooMany) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text(
+          'Puedes agregar hasta $maxNumbersPerEntry números a la vez. '
+          'Escríbelos en varias partes.',
+        ),
+      ));
+      return;
+    }
+
+    final found = await bloc.findTicketsByNumbers(parsed.numbers);
+    if (!mounted) return;
+
+    // El rango de la rifa ya filtró casi todo; lo que aun así no está en la
+    // base también se avisa, en vez de desaparecer en silencio.
+    final foundNumbers = found.map((t) => t.number).toSet();
+    final missing = [
+      ...parsed.outOfRange,
+      for (final n in parsed.numbers)
+        if (!foundNumbers.contains(n)) NumberRange(n, n),
+    ]..sort((a, b) => a.start.compareTo(b.start));
+
+    if (found.isNotEmpty) selection.addAll(found);
+
+    final invalid = parsed.invalid;
+    final lines = [
+      if (found.isNotEmpty)
+        describeAddedNumbers(found.map((t) => t.number).toList(), format),
+      if (missing.isNotEmpty) describeOutOfRange(missing, format),
+      if (invalid.length == 1)
+        '«${invalid.first}» no es un número'
+      else if (invalid.length > 1)
+        'No son números: ${invalid.map((t) => '«$t»').join(', ')}',
+    ];
+    if (lines.isEmpty) return;
+    // TalkBack lee el aviso: quien no ve la barra sabe qué entró y qué no.
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(lines.join('\n'))));
+  }
+
   Widget _buildLegendItem(String text, Color color, [IconData? marker]) {
     return Row(
       children: [
@@ -737,18 +902,25 @@ class _TicketGridState extends State<TicketGrid> {
   }
 }
 
-/// Pide un número: para buscarlo o para anotar el ganador de la lotería.
+/// Pide un número: para buscarlo, para anotar el ganador de la lotería o,
+/// en modo selección, una lista de números y rangos.
 class _NumberInputDialog extends StatefulWidget {
   final String title;
   final String actionLabel;
   final String? hintText;
   final int? maxLength;
+  final String labelText;
+  final String? helperText;
+  final TextInputType keyboardType;
 
   const _NumberInputDialog({
     required this.title,
     required this.actionLabel,
     this.hintText,
     this.maxLength,
+    this.labelText = 'Número',
+    this.helperText,
+    this.keyboardType = TextInputType.number,
   });
 
   @override
@@ -773,12 +945,14 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
       content: TextField(
         controller: _controller,
         autofocus: true,
-        keyboardType: TextInputType.number,
+        keyboardType: widget.keyboardType,
         textInputAction: TextInputAction.done,
         maxLength: widget.maxLength,
         decoration: InputDecoration(
-          labelText: 'Número',
+          labelText: widget.labelText,
           hintText: widget.hintText,
+          helperText: widget.helperText,
+          helperMaxLines: 2,
         ),
         onSubmitted: (_) => _submit(),
       ),

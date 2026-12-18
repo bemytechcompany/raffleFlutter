@@ -71,12 +71,15 @@ class BuyersSummary extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Blanco y no el negro de los botones verdes: este
+                        // fondo es verde al 10 % sobre gris oscuro, y el
+                        // negro quedaba en 1,6:1; el blanco da ~13:1.
                         const Text(
                           'Ver lista',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.buttonGreenForeground,
+                            color: AppColors.text,
                           ),
                         ),
                         const SizedBox(width: 4),

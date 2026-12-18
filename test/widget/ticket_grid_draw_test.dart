@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:raffle/core/pagination/paged.dart';
+import 'package:raffle/features/raffles/domain/buyer_identity.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle_details.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
@@ -38,15 +39,78 @@ class InMemoryRaffleRepository implements RaffleRepository {
     );
   }
 
+  /// Pagina como la base y devuelve una copia: si devolviera la misma lista,
+  /// el estado nuevo del bloc sería igual al anterior y no se emitiría.
   @override
   Future<Paged<Ticket>> getTicketPage(int raffleId,
       {int page = 0, int pageSize = 100}) async {
     return Paged(
-      items: tickets,
+      items: tickets.skip(page * pageSize).take(pageSize).toList(),
       total: tickets.length,
-      page: 0,
+      page: page,
       pageSize: pageSize,
     );
+  }
+
+  @override
+  Future<List<Ticket>> getTicketsByNumbers(
+      int raffleId, List<int> numbers) async {
+    final wanted = numbers.toSet();
+    return tickets.where((t) => wanted.contains(t.number)).toList()
+      ..sort((a, b) => a.number.compareTo(b.number));
+  }
+
+  @override
+  Future<List<Ticket>> getTicketsByBuyer(
+    int raffleId, {
+    String? buyerName,
+    String? buyerContact,
+  }) async {
+    final key = buyerKey(name: buyerName, contact: buyerContact);
+    if (key == null) return const [];
+    return tickets.where((t) => buyerKeyOf(t) == key).toList();
+  }
+
+  @override
+  Future<void> updateTicket(Ticket ticket) async {
+    final i = tickets.indexWhere((t) => t.id == ticket.id);
+    if (i >= 0) tickets[i] = ticket;
+  }
+
+  /// La misma regla de `reserved_at` que la base, en memoria.
+  @override
+  Future<void> updateTickets(
+    int raffleId,
+    List<int> ticketIds, {
+    required String status,
+    String? buyerName,
+    String? buyerContact,
+  }) async {
+    final ids = ticketIds.toSet();
+    for (var i = 0; i < tickets.length; i++) {
+      final old = tickets[i];
+      if (!ids.contains(old.id)) continue;
+      final available = status == 'available';
+      tickets[i] = Ticket(
+        id: old.id,
+        raffleId: old.raffleId,
+        number: old.number,
+        status: status,
+        buyerName: available ? null : (buyerName ?? old.buyerName),
+        buyerContact: available ? null : (buyerContact ?? old.buyerContact),
+        reservedAt: status != 'reserved'
+            ? null
+            : (old.status == 'reserved' ? old.reservedAt : DateTime.now()),
+      );
+    }
+  }
+
+  @override
+  Future<void> restoreTickets(List<Ticket> previous) async {
+    for (final ticket in previous) {
+      final i = tickets.indexWhere((t) => t.id == ticket.id);
+      if (i >= 0) tickets[i] = ticket;
+    }
   }
 
   @override

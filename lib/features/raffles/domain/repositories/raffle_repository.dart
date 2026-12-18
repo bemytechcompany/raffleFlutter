@@ -52,7 +52,36 @@ abstract class RaffleRepository {
   /// Un boleto por su número, o `null` si la rifa no lo tiene.
   Future<Ticket?> getTicketByNumber(int raffleId, int number);
 
+  /// Los boletos de la rifa con esos números, ordenados por número. Los que no
+  /// existen en la rifa no aparecen.
+  Future<List<Ticket>> getTicketsByNumbers(int raffleId, List<int> numbers);
+
+  /// Todos los boletos de un comprador, agrupados como en `buyer_identity`:
+  /// por contacto si lo hay y si no por nombre.
+  Future<List<Ticket>> getTicketsByBuyer(
+    int raffleId, {
+    String? buyerName,
+    String? buyerContact,
+  });
+
   Future<void> updateTicket(Ticket ticket);
+
+  /// Cambia varios boletos a la vez en una sola transacción, con la misma
+  /// regla de `reserved_at` que [updateTicket].
+  ///
+  /// Si [status] no es `available`, un nombre o contacto `null` conserva el
+  /// que ya tenía cada boleto.
+  Future<void> updateTickets(
+    int raffleId,
+    List<int> ticketIds, {
+    required String status,
+    String? buyerName,
+    String? buyerContact,
+  });
+
+  /// Deja los boletos tal como estaban, incluida la fecha de reserva. Es el
+  /// «Deshacer» de [updateTickets].
+  Future<void> restoreTickets(List<Ticket> tickets);
   Future<void> updateRaffle(Raffle raffle);
   Future<void> updateRaffleStatus(int raffleId, String newStatus);
   Future<void> setWinningNumberAndFinishRaffle(
