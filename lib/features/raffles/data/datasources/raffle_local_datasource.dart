@@ -294,15 +294,33 @@ class RaffleLocalDatasource {
     // Un boleto disponible no conserva comprador.
     final isAvailable = status == 'available';
 
-    await db.update(
-      'tickets',
-      {
-        'status': status,
-        'buyer_name': isAvailable ? null : buyerName,
-        'buyer_contact': isAvailable ? null : buyerContact,
-      },
-      where: 'id = ?',
-      whereArgs: [ticketId],
+    // `reserved_at` marca cuándo empezó la reserva, para avisar de las que
+    // llevan días sin pagar. Si el boleto ya estaba reservado (por ejemplo,
+    // solo se corrige el nombre) se conserva la fecha original, también si
+    // era NULL; en cualquier otro estado se borra. En SQLite los valores del
+    // lado derecho de un SET son los de la fila antes del cambio, así que
+    // `status` aquí es el estado anterior.
+    await db.rawUpdate(
+      '''
+      UPDATE tickets SET
+        reserved_at = CASE
+          WHEN ? <> 'reserved' THEN NULL
+          WHEN status = 'reserved' THEN reserved_at
+          ELSE ?
+        END,
+        status = ?,
+        buyer_name = ?,
+        buyer_contact = ?
+      WHERE id = ?
+      ''',
+      [
+        status,
+        DateTime.now().toDbString(),
+        status,
+        isAvailable ? null : buyerName,
+        isAvailable ? null : buyerContact,
+        ticketId,
+      ],
     );
   }
 
@@ -311,7 +329,12 @@ class RaffleLocalDatasource {
     final db = await _db;
     await db.update(
       'tickets',
-      {'status': 'available', 'buyer_name': null, 'buyer_contact': null},
+      {
+        'status': 'available',
+        'buyer_name': null,
+        'buyer_contact': null,
+        'reserved_at': null,
+      },
       where: 'raffle_id = ?',
       whereArgs: [raffleId],
     );

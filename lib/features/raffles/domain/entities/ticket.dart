@@ -1,3 +1,5 @@
+import 'package:raffle/core/db/app_database.dart';
+
 class Ticket {
   final int? id;
   final int raffleId;
@@ -6,6 +8,10 @@ class Ticket {
   final String? buyerName;
   final String? buyerContact;
 
+  /// Cuándo se reservó, si está reservado. Lo pone la base al pasar a
+  /// `reserved`; `null` en las reservas anteriores a esa columna.
+  final DateTime? reservedAt;
+
   Ticket({
     this.id, // era required
     required this.raffleId,
@@ -13,6 +19,7 @@ class Ticket {
     required this.status,
     this.buyerName,
     this.buyerContact,
+    this.reservedAt,
   });
 
   factory Ticket.fromMap(Map<String, dynamic> map) {
@@ -23,6 +30,7 @@ class Ticket {
       status: map['status'],
       buyerName: map['buyer_name'],
       buyerContact: map['buyer_contact'],
+      reservedAt: parseDbDateOrNull(map['reserved_at']),
     );
   }
 
@@ -33,6 +41,7 @@ class Ticket {
     String? status,
     String? buyerName,
     String? buyerContact,
+    DateTime? reservedAt,
   }) {
     return Ticket(
       id: id ?? this.id,
@@ -41,6 +50,7 @@ class Ticket {
       status: status ?? this.status,
       buyerName: buyerName ?? this.buyerName,
       buyerContact: buyerContact ?? this.buyerContact,
+      reservedAt: reservedAt ?? this.reservedAt,
     );
   }
 
@@ -52,6 +62,7 @@ class Ticket {
       'status': status,
       'buyer_name': buyerName,
       'buyer_contact': buyerContact,
+      'reserved_at': reservedAt?.toDbString(),
     };
   }
 }

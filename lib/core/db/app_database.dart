@@ -17,12 +17,31 @@ typedef DatabaseProvider = Future<Database> Function();
 class AppSchema {
   AppSchema._();
 
-  static const int version = 1;
+  /// Historial:
+  /// 1. Esquema inicial con una sola base.
+  /// 2. `tickets.reserved_at`, para avisar de reservas que llevan días sin
+  ///    pagar.
+  static const int version = 2;
 
   /// sqflite no activa las claves foráneas por defecto: sin esto los
   /// `ON DELETE CASCADE` no harían nada.
   static Future<void> onConfigure(Database db) async {
     await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  /// Lleva una base existente a la versión actual, paso a paso, para que una
+  /// instalación que se salte versiones de la app pase por todos.
+  static Future<void> onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      // Las reservas que ya existían quedan en NULL: se sabe que están sin
+      // pagar, pero no desde cuándo. Inventarles una fecha haría saltar
+      // avisos de «más de 3 días» falsos el día de la actualización.
+      await db.execute('ALTER TABLE tickets ADD COLUMN reserved_at TEXT');
+    }
   }
 
   static Future<void> onCreate(Database db, int version) async {
@@ -61,6 +80,9 @@ class AppSchema {
                               CHECK (status IN ('available', 'reserved', 'sold')),
         buyer_name    TEXT,
         buyer_contact TEXT,
+        -- Cuándo pasó a 'reserved' (UTC ISO-8601). NULL en cualquier otro
+        -- estado, y en las reservas anteriores a la versión 2.
+        reserved_at   TEXT,
         UNIQUE (raffle_id, number)
       )
     ''');
@@ -154,6 +176,7 @@ class AppDatabase {
       version: AppSchema.version,
       onConfigure: AppSchema.onConfigure,
       onCreate: AppSchema.onCreate,
+      onUpgrade: AppSchema.onUpgrade,
     );
   }
 

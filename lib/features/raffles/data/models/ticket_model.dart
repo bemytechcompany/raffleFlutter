@@ -1,3 +1,4 @@
+import 'package:raffle/core/db/app_database.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 
 /// Traducción entre la tabla `tickets` y la entidad [Ticket].
@@ -9,6 +10,7 @@ class TicketModel extends Ticket {
     super.buyerName,
     super.buyerContact,
     required super.raffleId,
+    super.reservedAt,
   });
 
   factory TicketModel.fromMap(Map<String, dynamic> map) {
@@ -19,6 +21,7 @@ class TicketModel extends Ticket {
       status: map['status'] as String,
       buyerName: map['buyer_name'] as String?,
       buyerContact: map['buyer_contact'] as String?,
+      reservedAt: parseDbDateOrNull(map['reserved_at']),
     );
   }
 
@@ -30,6 +33,7 @@ class TicketModel extends Ticket {
       status: ticket.status,
       buyerName: ticket.buyerName,
       buyerContact: ticket.buyerContact,
+      reservedAt: ticket.reservedAt,
     );
   }
 
@@ -42,6 +46,7 @@ class TicketModel extends Ticket {
       'status': status,
       'buyer_name': buyerName,
       'buyer_contact': buyerContact,
+      'reserved_at': reservedAt?.toDbString(),
     };
   }
 
@@ -53,6 +58,7 @@ class TicketModel extends Ticket {
       buyerName: buyerName,
       buyerContact: buyerContact,
       raffleId: raffleId,
+      reservedAt: reservedAt,
     );
   }
 }

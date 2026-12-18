@@ -11,6 +11,9 @@ import 'package:raffle/features/raffles/presentation/pages/raffle_create_page.da
 import 'package:raffle/features/raffles/presentation/pages/raffle_details_page.dart';
 import 'package:raffle/features/raffles/presentation/pages/raffle_edit_page.dart';
 import 'package:raffle/core/pagination/paged.dart';
+import 'package:raffle/features/alerts/presentation/alert_navigator.dart';
+import 'package:raffle/features/alerts/presentation/alerts_cubit.dart';
+import 'package:raffle/features/alerts/presentation/widgets/alert_indicators.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle_summary.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -277,6 +280,17 @@ class _RaffleListPageState extends State<RaffleListPage> {
           // Barra de búsqueda y filtros
           _buildSearchAndFilters(),
 
+          // Rifas vencidas que siguen sin ganador, desde los mismos avisos
+          // que la campana.
+          BlocBuilder<AlertsCubit, AlertsState>(
+            buildWhen: (previous, current) =>
+                previous.overdueCount != current.overdueCount,
+            builder: (context, alerts) => OverdueBanner(
+              count: alerts.overdueCount,
+              onView: context.read<AlertNavigator>().openAlertsCenter,
+            ),
+          ),
+
           // Lista de rifas
           Expanded(
             child: BlocBuilder<RaffleBloc, RaffleState>(
@@ -431,6 +445,28 @@ class _RaffleListPageState extends State<RaffleListPage> {
                                                       fontWeight:
                                                           FontWeight.bold,
                                                       fontSize: 16),
+                                                ),
+                                                // «Sorteo hoy», «Vencida sin
+                                                // ganador»… con texto, no
+                                                // solo color.
+                                                BlocBuilder<AlertsCubit,
+                                                    AlertsState>(
+                                                  builder: (context, alerts) {
+                                                    final mine =
+                                                        alerts.alertsForRaffle(
+                                                            raffle.id!);
+                                                    if (mine.isEmpty) {
+                                                      return const SizedBox
+                                                          .shrink();
+                                                    }
+                                                    return Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                              top: 6),
+                                                      child: RaffleAlertChips(
+                                                          alerts: mine),
+                                                    );
+                                                  },
                                                 ),
                                                 const SizedBox(height: 4),
                                                 Text(

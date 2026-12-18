@@ -206,6 +206,9 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                     '${_drawDate.day}/${_drawDate.month}/${_drawDate.year}',
                   ),
                   onTap: () async {
+                    // Sin esto, al cerrar el calendario el foco volvía al
+                    // último campo y el teclado se abría solo.
+                    FocusManager.instance.primaryFocus?.unfocus();
                     final date = await showDatePicker(
                       context: context,
                       initialDate: _drawDate,

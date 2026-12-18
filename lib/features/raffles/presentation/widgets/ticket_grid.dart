@@ -123,20 +123,10 @@ class _TicketGridState extends State<TicketGrid> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Confirmar Número Ganador'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('¿Deseas establecer este número como el ganador?'),
-            const SizedBox(height: 16),
-            Text(
-              winningNumber,
-              style: const TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
-              ),
-            ),
-          ],
+        content: _WinnerSummary(
+          intro: '¿Deseas establecer este número como el ganador?',
+          number: winningNumber,
+          ticket: selectedTicket,
         ),
         actions: [
           TextButton(
@@ -172,24 +162,20 @@ class _TicketGridState extends State<TicketGrid> {
       BuildContext context, Raffle raffle) async {
     final bloc = context.read<RaffleDetailsBloc>();
 
+    // Quién tiene el número: es lo primero que se pregunta al saber el ganador.
+    final number = int.tryParse(raffle.winningNumber!);
+    final ticket =
+        number == null ? null : await bloc.findTicketByNumber(number);
+    if (!mounted || !context.mounted) return;
+
     final reset = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Número Ganador'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('El número ganador es:'),
-            const SizedBox(height: 16),
-            Text(
-              raffle.winningNumber!,
-              style: const TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
-              ),
-            ),
-          ],
+        content: _WinnerSummary(
+          intro: 'El número ganador es:',
+          number: raffle.winningNumber!,
+          ticket: ticket,
         ),
         actions: [
           TextButton(
@@ -459,7 +445,102 @@ class _TicketGridState extends State<TicketGrid> {
       );
     }
 
+    // En las rifas de lotería gana el número que sale en la lotería: no se
+    // sortea, se anota el resultado.
+    if (widget.showRandomButton && raffle.gameType == 'lottery') {
+      return ElevatedButton.icon(
+        onPressed: () => _registerLotteryWinner(context, raffle),
+        icon: const Icon(Icons.emoji_events_outlined),
+        label: const Text('Registrar Número Ganador'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.deepPurple,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        ),
+      );
+    }
+
     return const SizedBox.shrink();
+  }
+
+  /// Anota el número que salió en la lotería como ganador de la rifa.
+  ///
+  /// Antes no había dónde hacerlo: el botón de ganador solo existía en las
+  /// rifas que se juegan en la app y las de lotería se quedaban sin ganador.
+  Future<void> _registerLotteryWinner(
+      BuildContext context, Raffle raffle) async {
+    final bloc = context.read<RaffleDetailsBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final input = await showDialog<String>(
+      context: context,
+      builder: (_) => _NumberInputDialog(
+        title: 'Número ganador de la lotería',
+        actionLabel: 'Continuar',
+        hintText: 'Por ejemplo, ${'7'.padLeft(raffle.digitCount, '0')}',
+        maxLength: raffle.digitCount,
+      ),
+    );
+    final text = input?.trim() ?? '';
+    if (text.isEmpty) return;
+
+    final number = int.tryParse(text);
+    if (number == null || number < 0 || text.length > raffle.digitCount) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Escribe un número de ${raffle.digitCount} cifras'),
+        ),
+      );
+      return;
+    }
+
+    final winningNumber = raffle.formatTicketNumber(number);
+    final ticket = await bloc.findTicketByNumber(number);
+    if (!mounted || !context.mounted) return;
+    if (ticket == null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('El número $winningNumber no está en esta rifa'),
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirmar Número Ganador'),
+        content: _WinnerSummary(
+          intro: '¿Este es el número que salió en la lotería?',
+          number: winningNumber,
+          ticket: ticket,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.buttonGreenBackground,
+              foregroundColor: AppColors.buttonGreenForeground,
+              side: const BorderSide(color: AppColors.buttonGreenBorder),
+            ),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    bloc.add(SetWinningNumber(
+      raffleId: raffle.id!,
+      winningNumber: winningNumber,
+    ));
+    messenger.showSnackBar(
+      SnackBar(content: Text('Número ganador: $winningNumber')),
+    );
   }
 
   /// Una celda de la cuadrícula.
@@ -591,7 +672,11 @@ class _TicketGridState extends State<TicketGrid> {
 
     final input = await showDialog<String>(
       context: context,
-      builder: (_) => const _NumberSearchDialog(),
+      builder: (_) => const _NumberInputDialog(
+        title: 'Buscar número',
+        actionLabel: 'Abrir',
+        hintText: 'Por ejemplo, 07',
+      ),
     );
     final text = input?.trim() ?? '';
     if (text.isEmpty) return;
@@ -652,15 +737,25 @@ class _TicketGridState extends State<TicketGrid> {
   }
 }
 
-/// Pide un número para abrirlo directamente.
-class _NumberSearchDialog extends StatefulWidget {
-  const _NumberSearchDialog();
+/// Pide un número: para buscarlo o para anotar el ganador de la lotería.
+class _NumberInputDialog extends StatefulWidget {
+  final String title;
+  final String actionLabel;
+  final String? hintText;
+  final int? maxLength;
+
+  const _NumberInputDialog({
+    required this.title,
+    required this.actionLabel,
+    this.hintText,
+    this.maxLength,
+  });
 
   @override
-  State<_NumberSearchDialog> createState() => _NumberSearchDialogState();
+  State<_NumberInputDialog> createState() => _NumberInputDialogState();
 }
 
-class _NumberSearchDialogState extends State<_NumberSearchDialog> {
+class _NumberInputDialogState extends State<_NumberInputDialog> {
   final _controller = TextEditingController();
 
   @override
@@ -674,15 +769,16 @@ class _NumberSearchDialogState extends State<_NumberSearchDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Buscar número'),
+      title: Text(widget.title),
       content: TextField(
         controller: _controller,
         autofocus: true,
         keyboardType: TextInputType.number,
-        textInputAction: TextInputAction.search,
-        decoration: const InputDecoration(
+        textInputAction: TextInputAction.done,
+        maxLength: widget.maxLength,
+        decoration: InputDecoration(
           labelText: 'Número',
-          hintText: 'Por ejemplo, 07',
+          hintText: widget.hintText,
         ),
         onSubmitted: (_) => _submit(),
       ),
@@ -693,8 +789,66 @@ class _NumberSearchDialogState extends State<_NumberSearchDialog> {
         ),
         ElevatedButton(
           onPressed: _submit,
-          child: const Text('Abrir'),
+          child: Text(widget.actionLabel),
         ),
+      ],
+    );
+  }
+}
+
+/// El número ganador y a nombre de quién está.
+class _WinnerSummary extends StatelessWidget {
+  final String intro;
+  final String number;
+  final Ticket? ticket;
+
+  const _WinnerSummary({
+    required this.intro,
+    required this.number,
+    this.ticket,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final buyer = (ticket?.buyerName ?? '').trim();
+    final contact = (ticket?.buyerContact ?? '').trim();
+    final String holder;
+    switch (ticket?.status) {
+      case 'sold':
+        holder = buyer.isEmpty ? 'Número vendido' : 'Vendido a $buyer';
+        break;
+      case 'reserved':
+        holder = buyer.isEmpty ? 'Número reservado' : 'Reservado para $buyer';
+        break;
+      default:
+        holder = 'Este número no se vendió';
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(intro, textAlign: TextAlign.center),
+        const SizedBox(height: 16),
+        Text(
+          number,
+          style: const TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.bold,
+            color: Colors.green,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          holder,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        if (contact.isNotEmpty && ticket?.status != 'available')
+          Text(
+            contact,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
       ],
     );
   }

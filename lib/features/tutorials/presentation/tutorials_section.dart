@@ -10,13 +10,22 @@ import '../data/youtube_playlist_feed.dart';
 /// «Reintentar»; el resto de la app no depende de esto y sigue funcionando
 /// sin internet.
 class TutorialsSection extends StatefulWidget {
-  const TutorialsSection({super.key, this.loadVideos, this.openUrl});
+  const TutorialsSection({
+    super.key,
+    this.loadVideos,
+    this.openUrl,
+    this.onVideosShown,
+  });
 
   /// Por defecto lee el feed de YouTube. Se puede cambiar en las pruebas.
   final Future<List<TutorialVideo>> Function()? loadVideos;
 
   /// Por defecto abre el enlace fuera de la app, en YouTube.
   final Future<bool> Function(Uri url)? openUrl;
+
+  /// Se llama cuando la lista llega con videos: así el aviso de «Nuevo
+  /// tutorial» se apaga al verlos de verdad y no solo al abrir la pantalla.
+  final ValueChanged<List<TutorialVideo>>? onVideosShown;
 
   @override
   State<TutorialsSection> createState() => _TutorialsSectionState();
@@ -31,8 +40,11 @@ class _TutorialsSectionState extends State<TutorialsSection> {
     _videos = _load();
   }
 
-  Future<List<TutorialVideo>> _load() =>
-      (widget.loadVideos ?? YoutubePlaylistFeed().fetch)();
+  Future<List<TutorialVideo>> _load() async {
+    final videos = await (widget.loadVideos ?? YoutubePlaylistFeed().fetch)();
+    if (videos.isNotEmpty) widget.onVideosShown?.call(videos);
+    return videos;
+  }
 
   // Con llaves: una flecha devolvería el Future y setState lo rechaza.
   void _retry() {

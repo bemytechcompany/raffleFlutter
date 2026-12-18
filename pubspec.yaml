@@ -71,6 +71,15 @@ dependencies:
   gal: ^2.3.1
   in_app_update: ^5.0.0
   google_fonts: ^8.2.1
+  # Avisos del teléfono, programados en el propio dispositivo (sin servidor).
+  # Se queda en la 22: la 23 exige compileSdk 37 y AGP 9.1.1, el mismo salto
+  # que se evitó con share_plus. La 22.3.3 compila contra 36 y AGP 8.11.1.
+  flutter_local_notifications: ^22.3.3
+  # Zona horaria del teléfono para programar los recordatorios a su hora.
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  # Ajustes de avisos: qué tipos están activos y a qué hora.
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:

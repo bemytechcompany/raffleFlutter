@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../tutorials/data/youtube_playlist_feed.dart';
 import '../../../tutorials/presentation/tutorials_section.dart';
 
 /// Quién hace la app y dónde están sus términos legales.
@@ -10,7 +11,11 @@ import '../../../tutorials/presentation/tutorials_section.dart';
 /// dentro de la app, no solo desde la ficha de la tienda, así que esta
 /// pantalla cuelga del menú principal y no de un ajuste escondido.
 class AboutPage extends StatelessWidget {
-  const AboutPage({super.key});
+  const AboutPage({super.key, this.onTutorialsShown});
+
+  /// Avisa de que se vieron los tutoriales, para apagar el aviso de video
+  /// nuevo de la campana.
+  final ValueChanged<List<TutorialVideo>>? onTutorialsShown;
 
   static const String _privacyUrl = 'https://bemytech.io/privacy-policy';
   static const String _termsUrl = 'https://bemytech.io/terms';
@@ -65,7 +70,7 @@ class AboutPage extends StatelessWidget {
             style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
           ),
           const SizedBox(height: 32),
-          const TutorialsSection(),
+          TutorialsSection(onVideosShown: onTutorialsShown),
           const SizedBox(height: 32),
           _LinkTile(
             icon: Icons.privacy_tip_outlined,
