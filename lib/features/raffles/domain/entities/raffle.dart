@@ -62,6 +62,15 @@ class Raffle {
   /// Importe total si se vendieran todos los boletos, en unidades mínimas.
   int get goalMinor => priceMinor * totalTickets;
 
+  /// El número del boleto tal como se muestra en la app.
+  ///
+  /// En las rifas de lotería se conservan los ceros a la izquierda ("07"),
+  /// porque así sale el número en la lotería; en las que se juegan en la app
+  /// el número va tal cual.
+  String formatTicketNumber(int number) => gameType == 'lottery'
+      ? number.toString().padLeft(digitCount, '0')
+      : number.toString();
+
   Raffle copyWith({
     int? id,
     String? name,

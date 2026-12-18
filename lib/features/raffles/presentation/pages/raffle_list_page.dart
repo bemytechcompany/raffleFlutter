@@ -161,6 +161,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                       onPressed:
                           page > 0 ? () => _onPageChanged(0, totalPages) : null,
                       icon: const Icon(Icons.first_page),
+                      tooltip: 'Primera página',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
                         minWidth: 40,
@@ -172,6 +173,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                         ? () => _onPageChanged(page - 1, totalPages)
                         : null,
                     icon: const Icon(Icons.chevron_left),
+                    tooltip: 'Página anterior',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 40,
@@ -217,6 +219,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                         ? () => _onPageChanged(page + 1, totalPages)
                         : null,
                     icon: const Icon(Icons.chevron_right),
+                    tooltip: 'Página siguiente',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 40,
@@ -229,6 +232,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                           ? () => _onPageChanged(totalPages - 1, totalPages)
                           : null,
                       icon: const Icon(Icons.last_page),
+                      tooltip: 'Última página',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
                         minWidth: 40,
@@ -465,6 +469,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                                       right: 8,
                                       child: PopupMenuButton<String>(
                                         icon: const Icon(Icons.more_vert),
+                                        tooltip: 'Opciones de la rifa',
                                         onSelected: (value) async {
                                           switch (value) {
                                             case 'edit':
@@ -590,6 +595,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
         // montado a la vez. Sin un tag propio compartirían el Hero por defecto
         // y la animación de navegación reventaría con una assertion.
         heroTag: 'raffles-fab',
+        tooltip: 'Crear rifa',
         foregroundColor: AppColors.buttonGreenForeground,
         backgroundColor: AppColors.buttonGreenBackground,
         onPressed: () async {

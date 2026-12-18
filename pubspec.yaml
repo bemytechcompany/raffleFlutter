@@ -53,6 +53,10 @@ dependencies:
   # obligaría a subir compileSdk y AGP sin ganar nada funcional.
   equatable: ^2.1.0
   url_launcher: ^6.3.2
+  # Tutoriales: leen el feed público de la lista de YouTube. Ya venían como
+  # dependencias indirectas (google_fonts, excel); se fijan a esas versiones.
+  http: ^1.3.0
+  xml: ^6.5.0
   share_plus: ^13.3.0
   qr_flutter: ^4.1.0
   image_picker: ^1.1.2

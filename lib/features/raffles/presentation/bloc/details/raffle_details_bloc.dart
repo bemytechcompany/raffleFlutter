@@ -93,6 +93,13 @@ class RaffleDetailsBloc extends Bloc<RaffleDetailsEvent, RaffleDetailsState> {
     return repository.getTicketsWithBuyers(raffleId);
   }
 
+  /// Un boleto por su número, para abrirlo sin recorrer la cuadrícula.
+  Future<Ticket?> findTicketByNumber(int number) async {
+    final raffleId = _raffleId;
+    if (raffleId == null) return null;
+    return repository.getTicketByNumber(raffleId, number);
+  }
+
   Future<void> _onEditTicket(
       EditTicket event, Emitter<RaffleDetailsState> emit) async {
     await _mutate(emit, () => repository.updateTicket(event.ticket));

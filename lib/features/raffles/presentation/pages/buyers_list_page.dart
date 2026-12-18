@@ -1,38 +1,55 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:raffle/core/money/money.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:raffle/core/theme/app_colors.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:path_provider/path_provider.dart';
-import 'package:excel/excel.dart';
-import 'dart:io';
+import 'package:raffle/features/raffles/presentation/export/ticket_export.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:intl/intl.dart';
 
 class BuyersListPage extends StatefulWidget {
   final Raffle raffle;
+
+  /// Boletos con comprador: los vendidos y los reservados.
   final List<Ticket> tickets;
+
+  /// Trae todos los boletos de la rifa, de los que se muestran los disponibles.
+  ///
+  /// Se pide solo al elegir el filtro «Disponibles»: en una lotería de cuatro
+  /// cifras son diez mil boletos y casi nunca hacen falta.
+  final Future<List<Ticket>> Function() loadAllTickets;
 
   const BuyersListPage({
     super.key,
     required this.raffle,
     required this.tickets,
+    required this.loadAllTickets,
   });
 
   @override
   State<BuyersListPage> createState() => _BuyersListPageState();
 }
 
+enum _ExportFormat { pdf, excel, csv }
+
 class _BuyersListPageState extends State<BuyersListPage> {
   String _searchQuery = '';
-  String _statusFilter = 'all';
+  String _statusFilter = 'all'; // 'all' | 'sold' | 'reserved' | 'available'
   String _searchFilter = 'all'; // 'all', 'number', 'name', 'contact'
   List<Ticket> _filteredTickets = [];
   List<Ticket> _paginatedTickets = [];
+  List<Ticket>? _availableTickets;
+  bool _loadingAvailable = false;
   int _currentPage = 1;
   final int _itemsPerPage = 100;
+
+  bool get _showingAvailable => _statusFilter == 'available';
+
+  static bool _hasBuyer(Ticket ticket) =>
+      (ticket.buyerName ?? '').trim().isNotEmpty;
 
   @override
   void initState() {
@@ -40,40 +57,35 @@ class _BuyersListPageState extends State<BuyersListPage> {
     _filterTickets();
   }
 
+  List<Ticket> get _sourceTickets => _showingAvailable
+      ? (_availableTickets ?? const [])
+      : widget.tickets.where(_hasBuyer).toList();
+
   void _filterTickets() {
-    _filteredTickets = widget.tickets.where((ticket) {
-      if (ticket.buyerName == null) return false;
+    final query = _searchQuery.trim().toLowerCase();
 
-      final searchLower = _searchQuery.toLowerCase();
-      bool matchesSearch = false;
+    _filteredTickets = _sourceTickets.where((ticket) {
+      final matchesStatus = _showingAvailable ||
+          _statusFilter == 'all' ||
+          ticket.status == _statusFilter;
+      if (!matchesStatus) return false;
+      if (query.isEmpty) return true;
 
-      if (_searchQuery.isEmpty) {
-        matchesSearch = true;
-      } else {
-        switch (_searchFilter) {
-          case 'all':
-            matchesSearch = ticket.number.toString().contains(_searchQuery) ||
-                ticket.buyerName!.toLowerCase().contains(searchLower) ||
-                ticket.buyerContact!.toLowerCase().contains(searchLower);
-            break;
-          case 'number':
-            matchesSearch = ticket.number.toString().contains(_searchQuery);
-            break;
-          case 'name':
-            matchesSearch =
-                ticket.buyerName!.toLowerCase().contains(searchLower);
-            break;
-          case 'contact':
-            matchesSearch =
-                ticket.buyerContact!.toLowerCase().contains(searchLower);
-            break;
-        }
+      final number = widget.raffle.formatTicketNumber(ticket.number);
+      final name = (ticket.buyerName ?? '').toLowerCase();
+      final contact = (ticket.buyerContact ?? '').toLowerCase();
+      switch (_searchFilter) {
+        case 'number':
+          return number.contains(query);
+        case 'name':
+          return name.contains(query);
+        case 'contact':
+          return contact.contains(query);
+        default:
+          return number.contains(query) ||
+              name.contains(query) ||
+              contact.contains(query);
       }
-
-      final matchesStatus =
-          _statusFilter == 'all' || ticket.status == _statusFilter;
-
-      return matchesSearch && matchesStatus;
     }).toList();
 
     // Reset to first page when filtering changes
@@ -81,12 +93,40 @@ class _BuyersListPageState extends State<BuyersListPage> {
     _updatePaginatedTickets();
   }
 
+  Future<void> _onStatusChanged(String status) async {
+    setState(() {
+      _statusFilter = status;
+      _filterTickets();
+    });
+    if (status != 'available' || _availableTickets != null || _loadingAvailable) {
+      return;
+    }
+
+    setState(() => _loadingAvailable = true);
+    try {
+      final all = await widget.loadAllTickets();
+      if (!mounted) return;
+      setState(() {
+        _availableTickets = all.where((t) => t.status == 'available').toList()
+          ..sort((a, b) => a.number.compareTo(b.number));
+        _loadingAvailable = false;
+        _filterTickets();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingAvailable = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudieron cargar los disponibles: $e')),
+      );
+    }
+  }
+
   void _updatePaginatedTickets() {
     final startIndex = (_currentPage - 1) * _itemsPerPage;
     final endIndex = startIndex + _itemsPerPage;
 
     _paginatedTickets = _filteredTickets.sublist(
-      startIndex,
+      startIndex.clamp(0, _filteredTickets.length),
       endIndex > _filteredTickets.length ? _filteredTickets.length : endIndex,
     );
   }
@@ -101,6 +141,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
   }
 
   Widget _buildPagination() {
+    final itemLabel = _showingAvailable ? 'Números' : 'Compradores';
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -129,6 +170,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                           onPressed:
                               _currentPage > 1 ? () => _goToPage(1) : null,
                           icon: const Icon(Icons.first_page),
+                          tooltip: 'Primera página',
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -140,6 +182,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                             ? () => _goToPage(_currentPage - 1)
                             : null,
                         icon: const Icon(Icons.chevron_left),
+                        tooltip: 'Página anterior',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -165,7 +208,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                               return DropdownMenuItem(
                                 value: index,
                                 child: Text(
-                                  'Compradores $start-$end',
+                                  '$itemLabel $start-$end',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     overflow: TextOverflow.ellipsis,
@@ -186,6 +229,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                             ? () => _goToPage(_currentPage + 1)
                             : null,
                         icon: const Icon(Icons.chevron_right),
+                        tooltip: 'Página siguiente',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -198,6 +242,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                               ? () => _goToPage(_totalPages)
                               : null,
                           icon: const Icon(Icons.last_page),
+                          tooltip: 'Última página',
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -215,23 +260,6 @@ class _BuyersListPageState extends State<BuyersListPage> {
     );
   }
 
-  String _getFormattedDate() {
-    final now = DateTime.now();
-    final formatter = DateFormat('dd-MM-yyyy_HH-mm');
-    return formatter.format(now);
-  }
-
-  String _getStatusInSpanish(String status) {
-    switch (status) {
-      case 'sold':
-        return 'Vendido';
-      case 'reserved':
-        return 'Reservado';
-      default:
-        return status;
-    }
-  }
-
   String _getSearchHint() {
     switch (_searchFilter) {
       case 'number':
@@ -245,9 +273,21 @@ class _BuyersListPageState extends State<BuyersListPage> {
     }
   }
 
-  Future<String> _getExportPath(String extension) async {
-    final timestamp = _getFormattedDate();
-    final fileName = 'compradores_${widget.raffle.name}_$timestamp.$extension'
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'sold':
+        return AppColors.statusSold;
+      case 'reserved':
+        return AppColors.statusReserved;
+      default:
+        return AppColors.statusAvailable;
+    }
+  }
+
+  Future<String> _getExportPath(String extension, DateTime now) async {
+    final prefix = _showingAvailable ? 'disponibles' : 'compradores';
+    final timestamp = DateFormat('dd-MM-yyyy_HH-mm').format(now);
+    final fileName = '${prefix}_${widget.raffle.name}_$timestamp.$extension'
         .replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
 
     if (Platform.isIOS) {
@@ -259,221 +299,148 @@ class _BuyersListPageState extends State<BuyersListPage> {
     }
   }
 
-  Future<void> _exportToPdf() async {
-    try {
-      final pdf = pw.Document();
+  /// Exporta exactamente lo que se ve: el filtro de estado y la búsqueda.
+  Future<void> _export(_ExportFormat format) async {
+    final label = format == _ExportFormat.pdf
+        ? 'PDF'
+        : format == _ExportFormat.excel
+            ? 'Excel'
+            : 'CSV';
+    final messenger = ScaffoldMessenger.of(context);
 
-      pdf.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          build: (context) {
-            return pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text(
-                          'Lista de Compradores',
-                          style: pw.TextStyle(
-                            fontSize: 24,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(height: 5),
-                        pw.Text(
-                          widget.raffle.name,
-                          style: const pw.TextStyle(
-                            fontSize: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.end,
-                      children: [
-                        pw.Text(
-                          'Fecha: ${_getFormattedDate()}',
-                          style: const pw.TextStyle(fontSize: 12),
-                        ),
-                        pw.SizedBox(height: 5),
-                        pw.Text(
-                          'Total boletas: ${_filteredTickets.length}',
-                          style: const pw.TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                pw.SizedBox(height: 20),
-                pw.Container(
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(color: PdfColors.black),
-                  ),
-                  child: pw.TableHelper.fromTextArray(
-                    border: pw.TableBorder.all(color: PdfColors.black),
-                    headerDecoration: const pw.BoxDecoration(
-                      color: PdfColors.grey300,
-                    ),
-                    headerHeight: 25,
-                    cellHeight: 40,
-                    cellAlignments: {
-                      0: pw.Alignment.center,
-                      1: pw.Alignment.centerLeft,
-                      2: pw.Alignment.centerLeft,
-                      3: pw.Alignment.center,
-                    },
-                    headerStyle: pw.TextStyle(
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColors.black,
-                    ),
-                    cellStyle: const pw.TextStyle(
-                      fontSize: 10,
-                    ),
-                    headers: ['Número', 'Nombre', 'Contacto', 'Estado'],
-                    data: _filteredTickets
-                        .map((ticket) => [
-                              ticket.number.toString(),
-                              ticket.buyerName ?? '',
-                              ticket.buyerContact ?? '',
-                              _getStatusInSpanish(ticket.status),
-                            ])
-                        .toList(),
-                  ),
-                ),
-                pw.SizedBox(height: 20),
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text(
-                          'Resumen:',
-                          style: pw.TextStyle(
-                            fontSize: 14,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.SizedBox(height: 5),
-                        pw.Text(
-                          'Vendidas: ${_filteredTickets.where((t) => t.status == 'sold').length}',
-                          style: const pw.TextStyle(fontSize: 12),
-                        ),
-                        pw.Text(
-                          'Reservadas: ${_filteredTickets.where((t) => t.status == 'reserved').length}',
-                          style: const pw.TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                    pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.end,
-                      children: [
-                        pw.Text(
-                          'Valor total: ${Money.format(widget.raffle.priceMinor * _filteredTickets.where((t) => t.status == 'sold').length)}',
-                          style: pw.TextStyle(
-                            fontSize: 14,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
+    if (_loadingAvailable) return;
+    if (_filteredTickets.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No hay números para exportar con este filtro')),
+      );
+      return;
+    }
+
+    try {
+      final now = DateTime.now();
+      final onlyAvailable = _showingAvailable;
+      final table = TicketExportTable.fromTickets(
+        widget.raffle,
+        _filteredTickets,
+        onlyAvailable: onlyAvailable,
       );
 
-      final filePath = await _getExportPath('pdf');
-      final file = File(filePath);
-      await file.writeAsBytes(await pdf.save());
+      final Uint8List bytes;
+      final String extension;
+      final String mimeType;
+      if (format == _ExportFormat.pdf) {
+        bytes = await buildTicketsPdf(
+          raffle: widget.raffle,
+          tickets: _filteredTickets,
+          onlyAvailable: onlyAvailable,
+          now: now,
+        );
+        extension = 'pdf';
+        mimeType = 'application/pdf';
+      } else if (format == _ExportFormat.excel) {
+        bytes = buildTicketsExcel(
+          table,
+          sheetName: onlyAvailable ? 'Disponibles' : 'Compradores',
+        );
+        extension = 'xlsx';
+        mimeType =
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      } else {
+        bytes = encodeCsvFile(table.toCsv());
+        extension = 'csv';
+        mimeType = 'text/csv';
+      }
+
+      final file = File(await _getExportPath(extension, now));
+      await file.writeAsBytes(bytes);
+      final title = onlyAvailable ? 'Números disponibles' : 'Lista de Compradores';
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(file.path)],
-          subject: 'Lista de Compradores - ${widget.raffle.name}',
+          files: [XFile(file.path, mimeType: mimeType)],
+          subject: '$title - ${widget.raffle.name}',
         ),
       );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al exportar PDF: $e')),
-        );
-      }
+      messenger.showSnackBar(
+        SnackBar(content: Text('Error al exportar $label: $e')),
+      );
     }
   }
 
-  Future<void> _exportToExcel() async {
-    try {
-      final excel = Excel.createExcel();
+  Widget _buildTicketTile(Ticket ticket) {
+    final hasBuyer = _hasBuyer(ticket);
+    final contact = ticket.buyerContact ?? '';
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: hasBuyer ? AppColors.primary : AppColors.statusAvailable,
+        foregroundColor: AppColors.textBlack,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              widget.raffle.formatTicketNumber(ticket.number),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                // Negro: en blanco sobre el verde o el gris no se leía.
+                color: AppColors.textBlack,
+              ),
+            ),
+          ),
+        ),
+      ),
+      title: Text(
+        hasBuyer ? ticket.buyerName! : 'Sin comprador',
+        style: TextStyle(
+          color: hasBuyer ? AppColors.text : AppColors.textSecondary,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      subtitle: hasBuyer && contact.isNotEmpty
+          ? Text(contact, style: const TextStyle(color: AppColors.textSecondary))
+          : null,
+      trailing: Chip(
+        label: Text(
+          ticketStatusLabel(ticket.status),
+          style: const TextStyle(
+            // Negro: el blanco sobre estos colores quedaba por debajo de 3:1.
+            color: AppColors.textBlack,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: _statusColor(ticket.status),
+      ),
+    );
+  }
 
-      // Crear la hoja de compradores
-      final sheet = excel['Compradores'];
-
-      // Encabezados
-      final headers = ['Número', 'Nombre', 'Contacto', 'Estado'];
-      for (var i = 0; i < headers.length; i++) {
-        sheet
-            .cell(CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0))
-            .value = TextCellValue(headers[i]);
-      }
-
-      // Datos
-      for (var i = 0; i < _filteredTickets.length; i++) {
-        final ticket = _filteredTickets[i];
-        final rowIndex = i + 1;
-
-        sheet
-            .cell(
-                CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: rowIndex))
-            .value = IntCellValue(ticket.number);
-
-        sheet
-            .cell(
-                CellIndex.indexByColumnRow(columnIndex: 1, rowIndex: rowIndex))
-            .value = TextCellValue(ticket.buyerName ?? '');
-
-        sheet
-            .cell(
-                CellIndex.indexByColumnRow(columnIndex: 2, rowIndex: rowIndex))
-            .value = TextCellValue(ticket.buyerContact ?? '');
-
-        sheet
-            .cell(
-                CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: rowIndex))
-            .value = TextCellValue(_getStatusInSpanish(ticket.status));
-      }
-
-      // Ajustar ancho de columnas
-      sheet.setColumnWidth(0, 15);
-      sheet.setColumnWidth(1, 30);
-      sheet.setColumnWidth(2, 30);
-      sheet.setColumnWidth(3, 20);
-
-      // Remover la hoja por defecto si existe
-      if (excel.sheets.containsKey('Sheet1')) {
-        excel.delete('Sheet1');
-      }
-      final filePath = await _getExportPath('xlsx');
-      final file = File(filePath);
-      await file.writeAsBytes(excel.encode()!);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          subject: 'Lista de Compradores - ${widget.raffle.name}',
+  Widget _buildList() {
+    if (_loadingAvailable) {
+      return const Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: 'Cargando números disponibles',
         ),
       );
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al exportar Excel: $e')),
-        );
-      }
     }
+    if (_filteredTickets.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            _searchQuery.trim().isNotEmpty
+                ? 'Sin resultados para la búsqueda'
+                : _showingAvailable
+                    ? 'No hay números disponibles'
+                    : 'No hay compradores con este filtro',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+      );
+    }
+    return ListView.builder(
+      itemCount: _paginatedTickets.length,
+      itemBuilder: (context, index) => _buildTicketTile(_paginatedTickets[index]),
+    );
   }
 
   @override
@@ -485,23 +452,23 @@ class _BuyersListPageState extends State<BuyersListPage> {
         foregroundColor: AppColors.text,
         title: const Text('Lista de Compradores'),
         actions: [
-          PopupMenuButton<String>(
+          PopupMenuButton<_ExportFormat>(
+            // Sin tooltip, TalkBack lo anunciaba como «Mostrar menú».
+            tooltip: 'Exportar lista',
             icon: const Icon(Icons.file_download),
-            onSelected: (value) {
-              if (value == 'pdf') {
-                _exportToPdf();
-              } else if (value == 'excel') {
-                _exportToExcel();
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'pdf',
+            onSelected: _export,
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _ExportFormat.pdf,
                 child: Text('Exportar PDF'),
               ),
-              const PopupMenuItem(
-                value: 'excel',
+              PopupMenuItem(
+                value: _ExportFormat.excel,
                 child: Text('Exportar Excel'),
+              ),
+              PopupMenuItem(
+                value: _ExportFormat.csv,
+                child: Text('Exportar CSV'),
               ),
             ],
           ),
@@ -599,86 +566,58 @@ class _BuyersListPageState extends State<BuyersListPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                SegmentedButton<String>(
-                  style: SegmentedButton.styleFrom(
-                    backgroundColor: AppColors.backgroundCard,
-                    foregroundColor: AppColors.text,
-                    selectedBackgroundColor: AppColors.primary,
-                    selectedForegroundColor: AppColors.text, // Texto blanco cuando está seleccionado
-                    side: const BorderSide(color: AppColors.border),
+                // Con cuatro opciones y letra grande no siempre cabe a lo
+                // ancho: se desplaza en vez de desbordarse.
+                LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                      child: Center(
+                        child: SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            backgroundColor: AppColors.backgroundCard,
+                            foregroundColor: AppColors.text,
+                            selectedBackgroundColor: AppColors.primary,
+                            // Negro: el blanco sobre este verde quedaba en 1,4:1.
+                            selectedForegroundColor: AppColors.buttonGreenForeground,
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          segments: const [
+                            ButtonSegment(
+                              value: 'all',
+                              label: Text('Todos'),
+                            ),
+                            ButtonSegment(
+                              value: 'sold',
+                              label: Text('Vendidos'),
+                            ),
+                            ButtonSegment(
+                              value: 'reserved',
+                              label: Text('Reservados'),
+                            ),
+                            ButtonSegment(
+                              value: 'available',
+                              label: Text('Disponibles'),
+                            ),
+                          ],
+                          selected: {_statusFilter},
+                          onSelectionChanged: (Set<String> newSelection) {
+                            _onStatusChanged(newSelection.first);
+                          },
+                        ),
+                      ),
+                    ),
                   ),
-                  segments: const [
-                    ButtonSegment(
-                      value: 'all',
-                      label: Text('Todos'),
-                    ),
-                    ButtonSegment(
-                      value: 'sold',
-                      label: Text('Vendidos'),
-                    ),
-                    ButtonSegment(
-                      value: 'reserved',
-                      label: Text('Reservados'),
-                    ),
-                  ],
-                  selected: {_statusFilter},
-                  onSelectionChanged: (Set<String> newSelection) {
-                    setState(() {
-                      _statusFilter = newSelection.first;
-                      _filterTickets();
-                    });
-                  },
                 ),
               ],
             ),
           ),
           // Controles de paginación
-          if (_filteredTickets.isNotEmpty && _totalPages > 1)
+          if (!_loadingAvailable && _filteredTickets.isNotEmpty && _totalPages > 1)
             _buildPagination(),
-          Expanded(
-            child: ListView.builder(
-              itemCount: _paginatedTickets.length,
-              itemBuilder: (context, index) {
-                final ticket = _paginatedTickets[index];
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.text,
-                    child: Text(
-                      ticket.number.toString(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.text, // Números en blanco
-                      ),
-                    ),
-                  ),
-                  title: Text(
-                    ticket.buyerName ?? '',
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  subtitle: Text(
-                    ticket.buyerContact ?? '',
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                  trailing: Chip(
-                    label: Text(
-                      _getStatusInSpanish(ticket.status),
-                      style: const TextStyle(
-                        color: AppColors.text, // Texto blanco para ambos estados
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    backgroundColor: ticket.status == 'sold' 
-                        ? AppColors.statusSold 
-                        : AppColors.statusReserved,
-                  ),
-                );
-              },
-            ),
-          ),
+          Expanded(child: _buildList()),
         ],
       ),
     );

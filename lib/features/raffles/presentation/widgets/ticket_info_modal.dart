@@ -193,13 +193,19 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
     setState(() => _ticket = updatedTicket);
     _tabController.animateTo(_previewTab);
 
+    // TalkBack lee el SnackBar: con número y comprador, quien no ve la
+    // pantalla sabe exactamente qué quedó guardado.
+    final number = widget.raffle.formatTicketNumber(updatedTicket.number);
+    final buyer = updatedTicket.buyerName ?? '';
+    final message = switch (_status) {
+      'sold' => 'Número $number vendido a $buyer. Ya puedes compartirlo.',
+      'reserved' =>
+        'Número $number reservado para $buyer. Ya puedes compartirlo.',
+      _ => 'Número $number liberado.',
+    };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          isReleasing
-              ? 'Boleto liberado.'
-              : 'Boleto actualizado. Ya puedes compartirlo.',
-        ),
+        content: Text(message),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -836,6 +842,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                       ),
                       child: IconButton(
                         onPressed: widget.onClose,
+                        tooltip: 'Cerrar',
                         icon: const Icon(Icons.close_rounded, color: Colors.white),
                         iconSize: _getFontSize(context, 20),
                       ),

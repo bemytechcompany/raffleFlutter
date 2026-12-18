@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../tutorials/presentation/tutorials_section.dart';
 
 /// Quién hace la app y dónde están sus términos legales.
 ///
@@ -63,6 +64,8 @@ class AboutPage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
           ),
+          const SizedBox(height: 32),
+          const TutorialsSection(),
           const SizedBox(height: 32),
           _LinkTile(
             icon: Icons.privacy_tip_outlined,

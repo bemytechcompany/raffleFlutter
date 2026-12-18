@@ -119,16 +119,21 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     );
   }
 
-  /// La lista de compradores solo necesita los boletos que tienen comprador.
+  /// La lista de compradores abre con los boletos que tienen comprador; los
+  /// disponibles se piden solo si se elige ese filtro.
   Future<void> _openBuyersList(Raffle current) async {
     final navigator = Navigator.of(context);
-    final tickets =
-        await context.read<RaffleDetailsBloc>().loadTicketsWithBuyers();
+    final bloc = context.read<RaffleDetailsBloc>();
+    final tickets = await bloc.loadTicketsWithBuyers();
     if (!mounted) return;
 
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => BuyersListPage(raffle: current, tickets: tickets),
+        builder: (_) => BuyersListPage(
+          raffle: current,
+          tickets: tickets,
+          loadAllTickets: bloc.loadAllTickets,
+        ),
       ),
     );
   }
@@ -311,6 +316,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                               children: [
                                 IconButton(
                                   icon: const Icon(Icons.arrow_back),
+                                  tooltip: 'Volver',
                                   color: AppColors.text,
                                   onPressed: () => Navigator.of(context).pop(),
                                 ),
@@ -336,11 +342,13 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     if (raffle?.status != 'expired') ...[
                                       IconButton(
                                         icon: const Icon(Icons.share),
+                                        tooltip: 'Compartir rifa',
                                         color: AppColors.text,
                                         onPressed: _openShareModal,
                                       ),
                                       IconButton(
                                         icon: const Icon(Icons.edit),
+                                        tooltip: 'Editar rifa',
                                         color: AppColors.text,
                                         onPressed: () async {
                                           // Los blocs se resuelven antes de
@@ -371,6 +379,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     ],
                                     IconButton(
                                       icon: const Icon(Icons.sync_alt),
+                                      tooltip: 'Cambiar estado de la rifa',
                                       color: AppColors.text,
                                       onPressed: () => setState(
                                           () => showStatusModal = true),

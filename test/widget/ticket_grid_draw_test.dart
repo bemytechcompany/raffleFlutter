@@ -95,6 +95,14 @@ class InMemoryRaffleRepository implements RaffleRepository {
   Future<List<Ticket>> getAllTickets(int raffleId) async => tickets;
 
   @override
+  Future<Ticket?> getTicketByNumber(int raffleId, int number) async {
+    for (final ticket in tickets) {
+      if (ticket.number == number) return ticket;
+    }
+    return null;
+  }
+
+  @override
   Future<List<Ticket>> getTicketsWithBuyers(int raffleId) async =>
       tickets.where((t) => t.buyerName != null).toList();
 

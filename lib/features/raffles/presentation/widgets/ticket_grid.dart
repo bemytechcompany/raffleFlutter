@@ -50,12 +50,8 @@ class _TicketGridState extends State<TicketGrid> {
   /// rifa que se está pintando y no de la que llegó por parámetro: durante un
   /// sorteo el widget conserva una copia vieja mientras el bloc ya tiene la
   /// nueva, y comparar contra la vieja dejaba al ganador sin resaltar.
-  String _formatNumberFor(Raffle raffle, int number) {
-    if (raffle.gameType == 'lottery') {
-      return number.toString().padLeft(raffle.digitCount, '0');
-    }
-    return number.toString();
-  }
+  String _formatNumberFor(Raffle raffle, int number) =>
+      raffle.formatTicketNumber(number);
 
   Color _getTicketColor(String status) {
     switch (status) {
@@ -166,6 +162,10 @@ class _TicketGridState extends State<TicketGrid> {
       raffleId: raffle.id!,
       winningNumber: winningNumber,
     ));
+    // TalkBack lee los SnackBar: así quien no ve la copa se entera igual.
+    messenger.showSnackBar(
+      SnackBar(content: Text('Número ganador: $winningNumber')),
+    );
   }
 
   Future<void> _showWinningNumberDialog(
@@ -247,6 +247,7 @@ class _TicketGridState extends State<TicketGrid> {
                           onPressed:
                               _page > 0 ? () => _onPageChanged(0) : null,
                           icon: const Icon(Icons.first_page),
+                          tooltip: 'Primera página',
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -258,6 +259,7 @@ class _TicketGridState extends State<TicketGrid> {
                             ? () => _onPageChanged(_page - 1)
                             : null,
                         icon: const Icon(Icons.chevron_left),
+                        tooltip: 'Página anterior',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -304,6 +306,7 @@ class _TicketGridState extends State<TicketGrid> {
                             ? () => _onPageChanged(_page + 1)
                             : null,
                         icon: const Icon(Icons.chevron_right),
+                        tooltip: 'Página siguiente',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -316,6 +319,7 @@ class _TicketGridState extends State<TicketGrid> {
                               ? () => _onPageChanged(totalPages - 1)
                               : null,
                           icon: const Icon(Icons.last_page),
+                          tooltip: 'Última página',
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -351,6 +355,15 @@ class _TicketGridState extends State<TicketGrid> {
           ),
         ),
 
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => _searchNumber(context),
+            icon: const Icon(Icons.search),
+            label: const Text('Buscar número'),
+          ),
+        ),
+
         // Grid de tickets
         BlocBuilder<RaffleDetailsBloc, RaffleDetailsState>(
           builder: (context, state) {
@@ -374,66 +387,7 @@ class _TicketGridState extends State<TicketGrid> {
               itemCount: currentPageTickets.length,
               itemBuilder: (context, index) {
                 final ticket = currentPageTickets[index];
-                final number = _formatNumberFor(currentRaffle, ticket.number);
-                final isWinner = currentRaffle.winningNumber == number;
-                final is4Digits = currentRaffle.digitCount >= 4;
-
-                return InkWell(
-                  onTap: () => widget.onTap(ticket),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: isWinner
-                          ? Colors.amber.shade200
-                          : _getTicketColor(ticket.status),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isWinner
-                            ? Colors.amber.shade700
-                            : _getTicketBorderColor(ticket.status),
-                        width: isWinner ? 2 : 1,
-                      ),
-                      boxShadow: isWinner
-                          ? [
-                              BoxShadow(
-                                color: Colors.amber.shade200.withValues(alpha: 0.5),
-                                blurRadius: 4,
-                                spreadRadius: 1,
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: is4Digits ? 8 : 4,
-                              ),
-                              child: Text(
-                                number,
-                                style: TextStyle(
-                                  fontSize: _getTicketFontSize(
-                                      currentRaffle.digitCount),
-                                  fontWeight:
-                                      isWinner || ticket.status != 'available'
-                                          ? FontWeight.bold
-                                          : FontWeight.normal,
-                                  color: isWinner 
-                                      ? Colors.black87 // Contraste con el dorado del ganador
-                                      : _getTicketTextColor(ticket.status),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
+                return _buildTicketCell(currentRaffle, ticket);
               },
             );
           },
@@ -457,12 +411,14 @@ class _TicketGridState extends State<TicketGrid> {
                 children: [
                   _buildLegendItem('Disponible', AppColors.statusAvailable),
                   const SizedBox(width: 16),
-                  _buildLegendItem('Reservado', AppColors.statusReserved),
+                  _buildLegendItem(
+                      'Reservado', AppColors.statusReserved, Icons.bookmark),
                   const SizedBox(width: 16),
-                  _buildLegendItem('Vendido', AppColors.statusSold),
+                  _buildLegendItem('Vendido', AppColors.statusSold, Icons.check),
                   if (currentRaffle.hasWinner) ...[
                     const SizedBox(width: 16),
-                    _buildLegendItem('Ganador', AppColors.awardGold),
+                    _buildLegendItem(
+                        'Ganador', AppColors.awardGold, Icons.emoji_events),
                   ],
                 ],
               ),
@@ -506,7 +462,164 @@ class _TicketGridState extends State<TicketGrid> {
     return const SizedBox.shrink();
   }
 
-  Widget _buildLegendItem(String text, Color color) {
+  /// Una celda de la cuadrícula.
+  ///
+  /// TalkBack leía solo "05": el estado se distinguía únicamente por el color.
+  /// Ahora la celda anuncia número, estado y comprador, y lleva además una
+  /// marca para quien no distingue bien los colores.
+  Widget _buildTicketCell(Raffle currentRaffle, Ticket ticket) {
+    final number = _formatNumberFor(currentRaffle, ticket.number);
+    final isWinner = currentRaffle.winningNumber == number;
+    final is4Digits = currentRaffle.digitCount >= 4;
+    final marker = _statusMarker(ticket.status, isWinner);
+
+    return Semantics(
+      button: true,
+      label: _ticketSemanticsLabel(number, ticket, isWinner),
+      excludeSemantics: true,
+      onTap: () => widget.onTap(ticket),
+      child: InkWell(
+        onTap: () => widget.onTap(ticket),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isWinner
+                ? Colors.amber.shade200
+                : _getTicketColor(ticket.status),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isWinner
+                  ? Colors.amber.shade700
+                  : _getTicketBorderColor(ticket.status),
+              width: isWinner ? 2 : 1,
+            ),
+            boxShadow: isWinner
+                ? [
+                    BoxShadow(
+                      color: Colors.amber.shade200.withValues(alpha: 0.5),
+                      blurRadius: 4,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: is4Digits ? 8 : 4,
+                        ),
+                        child: Text(
+                          number,
+                          style: TextStyle(
+                            fontSize:
+                                _getTicketFontSize(currentRaffle.digitCount),
+                            fontWeight:
+                                isWinner || ticket.status != 'available'
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                            color: isWinner
+                                ? Colors.black87 // Contraste con el dorado del ganador
+                                : _getTicketTextColor(ticket.status),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (marker != null)
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Icon(
+                    marker,
+                    size: 11,
+                    color: isWinner
+                        ? Colors.black87
+                        : _getTicketBorderColor(ticket.status),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Lo que lee TalkBack en cada número.
+  String _ticketSemanticsLabel(String number, Ticket ticket, bool isWinner) {
+    final buyer = (ticket.buyerName ?? '').trim();
+    final status = switch (ticket.status) {
+      'sold' => buyer.isEmpty ? 'vendido' : 'vendido a $buyer',
+      'reserved' => buyer.isEmpty ? 'reservado' : 'reservado para $buyer',
+      'available' => 'disponible',
+      _ => ticket.status,
+    };
+    return isWinner
+        ? 'Número $number, ganador, $status'
+        : 'Número $number, $status';
+  }
+
+  /// Marca de estado que acompaña al color: ✓ vendido, marcador reservado,
+  /// copa ganador. Los disponibles van sin marca.
+  IconData? _statusMarker(String status, bool isWinner) {
+    if (isWinner) return Icons.emoji_events;
+    switch (status) {
+      case 'sold':
+        return Icons.check;
+      case 'reserved':
+        return Icons.bookmark;
+      default:
+        return null;
+    }
+  }
+
+  /// Abre un número escribiéndolo: con TalkBack, llegar al 0745 deslizando
+  /// celda por celda no es práctico.
+  Future<void> _searchNumber(BuildContext context) async {
+    final bloc = context.read<RaffleDetailsBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final state = bloc.state;
+    final raffle = state is RaffleDetailsLoaded ? state.raffle : widget.raffle;
+
+    final input = await showDialog<String>(
+      context: context,
+      builder: (_) => const _NumberSearchDialog(),
+    );
+    final text = input?.trim() ?? '';
+    if (text.isEmpty) return;
+
+    final number = int.tryParse(text);
+    if (number == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('«$text» no es un número')),
+      );
+      return;
+    }
+
+    final ticket = await bloc.findTicketByNumber(number);
+    if (!mounted) return;
+    if (ticket == null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'El número ${raffle.formatTicketNumber(number)} no está en esta rifa',
+          ),
+        ),
+      );
+      return;
+    }
+    widget.onTap(ticket);
+  }
+
+  Widget _buildLegendItem(String text, Color color, [IconData? marker]) {
     return Row(
       children: [
         Container(
@@ -517,6 +630,9 @@ class _TicketGridState extends State<TicketGrid> {
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: Colors.grey.shade300),
           ),
+          child: marker == null
+              ? null
+              : Icon(marker, size: 12, color: Colors.black87),
         ),
         const SizedBox(width: 4),
         Text(text, style: const TextStyle(fontSize: 12)),
@@ -533,5 +649,53 @@ class _TicketGridState extends State<TicketGrid> {
       default:
         return 14;
     }
+  }
+}
+
+/// Pide un número para abrirlo directamente.
+class _NumberSearchDialog extends StatefulWidget {
+  const _NumberSearchDialog();
+
+  @override
+  State<_NumberSearchDialog> createState() => _NumberSearchDialogState();
+}
+
+class _NumberSearchDialogState extends State<_NumberSearchDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, _controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Buscar número'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.search,
+        decoration: const InputDecoration(
+          labelText: 'Número',
+          hintText: 'Por ejemplo, 07',
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Abrir'),
+        ),
+      ],
+    );
   }
 }

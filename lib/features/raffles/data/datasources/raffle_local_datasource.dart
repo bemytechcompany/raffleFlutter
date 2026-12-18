@@ -240,6 +240,21 @@ class RaffleLocalDatasource {
     );
   }
 
+  /// Un boleto por su número, para abrirlo sin recorrer la cuadrícula.
+  Future<Map<String, dynamic>?> getTicketByNumber(
+    int raffleId,
+    int number,
+  ) async {
+    final db = await _db;
+    final rows = await db.query(
+      'tickets',
+      where: 'raffle_id = ? AND number = ?',
+      whereArgs: [raffleId, number],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
   // --------------------------------------------------------------------
   // Escritura
   // --------------------------------------------------------------------

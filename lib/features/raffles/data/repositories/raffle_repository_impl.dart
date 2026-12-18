@@ -163,6 +163,13 @@ class RaffleRepositoryImpl implements RaffleRepository {
   }
 
   @override
+  Future<Ticket?> getTicketByNumber(int raffleId, int number) async {
+    final row =
+        await raffleLocalDatasource.getTicketByNumber(raffleId, number);
+    return row == null ? null : TicketModel.fromMap(row).toEntity();
+  }
+
+  @override
   Future<void> updateTicket(Ticket ticket) async {
     final id = ticket.id;
     if (id == null) return;

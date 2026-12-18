@@ -49,6 +49,9 @@ abstract class RaffleRepository {
   /// la lista completa; el resto de pantallas debe paginar.
   Future<List<Ticket>> getAllTickets(int raffleId);
 
+  /// Un boleto por su número, o `null` si la rifa no lo tiene.
+  Future<Ticket?> getTicketByNumber(int raffleId, int number);
+
   Future<void> updateTicket(Ticket ticket);
   Future<void> updateRaffle(Raffle raffle);
   Future<void> updateRaffleStatus(int raffleId, String newStatus);

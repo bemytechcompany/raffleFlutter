@@ -24,6 +24,20 @@ class BuyersSummary extends StatelessWidget {
       'reserved': buyers.reserved,
     };
 
+    // Un solo botón para TalkBack: suelto leía "2", "Total", "1"... sin decir
+    // que la tarjeta abre la lista.
+    return Semantics(
+      button: true,
+      label: 'Compradores. Total: ${buyers.total}. '
+          'Vendidas: ${buyers.sold}. Reservadas: ${buyers.reserved}. '
+          'Ver lista',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: _buildCard(context, buyersCount),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, Map<String, int> buyersCount) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: InkWell(

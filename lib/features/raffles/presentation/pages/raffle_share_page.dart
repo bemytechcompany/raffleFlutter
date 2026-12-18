@@ -16,6 +16,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../domain/entities/raffle.dart';
 import '../../domain/entities/ticket.dart';
+import '../share/available_numbers_message.dart';
 import '../widgets/poster_templates.dart';
 
 class RaffleSharePage extends StatefulWidget {
@@ -231,6 +232,26 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
         text: messageController.text,
       ),
     );
+  }
+
+  /// Los números libres como mensaje de texto: el póster es una imagen y un
+  /// lector de pantalla no puede leerla.
+  Future<void> _shareAvailableAsText() async {
+    final message = buildAvailableNumbersMessage(
+      widget.raffle,
+      widget.tickets,
+      note: messageController.text,
+    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: message,
+          subject: 'Números disponibles - ${widget.raffle.name}',
+        ),
+      );
+    } catch (e) {
+      _showMessage('Error al compartir: $e');
+    }
   }
 
   /// Guarda en la galería con `gal` en Android e iOS. El `Info.plist` ya
@@ -952,6 +973,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                 leading: const Radio<bool>(value: true),
                 trailing: IconButton(
                   icon: const Icon(Icons.image),
+                  tooltip: 'Elegir imagen de fondo',
                   onPressed: useBackgroundImage ? _pickBackgroundImage : null,
                 ),
               ),
@@ -1172,16 +1194,34 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Vista previa a ancho fijo, escalada para caber en pantalla.
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: SizedBox(
-                    width: _posterWidth,
-                    child: _buildPoster(),
+            // TalkBack la anuncia como una imagen: leer uno a uno los cien
+            // números del póster no le sirve a nadie.
+            Semantics(
+              label: 'Vista previa del póster de la rifa',
+              image: true,
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: _posterWidth,
+                      child: _buildPoster(),
+                    ),
                   ),
                 ),
+              ),
+            ),
+
+            // Para quien no puede ver el póster, o prefiere no mandar una
+            // imagen.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: OutlinedButton.icon(
+                onPressed: _shareAvailableAsText,
+                icon: const Icon(Icons.text_snippet_outlined),
+                label: const Text('Compartir disponibles como texto'),
               ),
             ),
 

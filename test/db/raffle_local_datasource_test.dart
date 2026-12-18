@@ -143,6 +143,23 @@ void main() {
       expect((await datasource.getTickets(raffleId)).length, 500);
     });
 
+    test('busca un boleto por su número dentro de su rifa', () async {
+      final raffleId = await datasource.insertRaffleWithTickets(
+        buildRaffle(totalTickets: 100),
+        buildTickets(100),
+      );
+      final other = await datasource.insertRaffleWithTickets(
+        buildRaffle(totalTickets: 100),
+        buildTickets(100),
+      );
+
+      final row = await datasource.getTicketByNumber(raffleId, 42);
+      expect(row!['number'], 42);
+      expect(row['raffle_id'], raffleId);
+      expect((await datasource.getTicketByNumber(other, 42))!['raffle_id'], other);
+      expect(await datasource.getTicketByNumber(raffleId, 999), isNull);
+    });
+
     test('las fechas se guardan en UTC', () async {
       final raffleId = await datasource.insertRaffleWithTickets(
         buildRaffle(),

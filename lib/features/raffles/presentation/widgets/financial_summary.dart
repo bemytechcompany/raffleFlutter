@@ -32,6 +32,28 @@ class FinancialSummary extends StatelessWidget {
     final remaining = counts.remainingMinor(raffle.priceMinor);
     final total = raffle.goalMinor;
 
+    // TalkBack lo lee como un solo resumen: suelto, cada cifra sonaba sin
+    // decir a qué correspondía.
+    final semanticsLabel = 'Resumen financiero. '
+        'Meta de ventas: ${Money.format(total)}. '
+        'Cobrado: ${Money.format(collected)}, '
+        '${percentFormat.format(counts.soldRatio)}. '
+        'Reservado: ${Money.format(pending)}, '
+        '${percentFormat.format(counts.reservedRatio)}. '
+        'Pendiente: ${Money.format(remaining)}, '
+        '${percentFormat.format(counts.availableRatio)}. '
+        'Total ventas: ${Money.format(collected + pending)}. '
+        '${raffle.totalTickets} tickets.';
+
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: _buildCard(collected, pending, remaining, total),
+    );
+  }
+
+  Widget _buildCard(int collected, int pending, int remaining, int total) {
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
