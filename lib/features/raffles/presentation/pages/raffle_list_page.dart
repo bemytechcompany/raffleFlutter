@@ -15,11 +15,17 @@ import 'package:raffle/features/alerts/presentation/alert_navigator.dart';
 import 'package:raffle/features/alerts/presentation/alerts_cubit.dart';
 import 'package:raffle/features/alerts/presentation/widgets/alert_indicators.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle_summary.dart';
+import 'package:raffle/features/promo/castevo_banner.dart';
+import 'package:raffle/features/promo/promo_links.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
 class RaffleListPage extends StatefulWidget {
-  const RaffleListPage({super.key});
+  const RaffleListPage({super.key, this.openPromoUrl});
+
+  /// Cómo abre el banner de Castevo su enlace. Por defecto, en el navegador;
+  /// las pruebas ponen uno falso.
+  final UrlOpener? openPromoUrl;
 
   @override
   State<RaffleListPage> createState() => _RaffleListPageState();
@@ -279,6 +285,13 @@ class _RaffleListPageState extends State<RaffleListPage> {
         children: [
           // Barra de búsqueda y filtros
           _buildSearchAndFilters(),
+
+          // Publicidad de Castevo: fija fuera de la lista, que se desplaza
+          // debajo. Sale aunque no haya rifas.
+          CastevoBanner(
+            placement: CastevoPlacement.raffles,
+            openUrl: widget.openPromoUrl,
+          ),
 
           // Rifas vencidas que siguen sin ganador, desde los mismos avisos
           // que la campana.

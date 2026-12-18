@@ -18,7 +18,7 @@ class AlertsPage extends StatefulWidget {
     this.onOpenSettings,
   });
 
-  /// Abre la rifa, el sorteo, la papelera o «Acerca de».
+  /// Abre la rifa, el sorteo, la papelera o «Ayuda».
   final ValueChanged<AlertTarget> onOpen;
 
   /// Marca como finalizada una rifa vencida (recibe su id).
@@ -183,7 +183,7 @@ class _AlertCard extends StatelessWidget {
         AlertTargetKind.raffle => 'Abrir rifa',
         AlertTargetKind.giveaway => 'Abrir sorteo',
         AlertTargetKind.trash => 'Ir a la papelera',
-        AlertTargetKind.about => 'Ver tutoriales',
+        AlertTargetKind.help => 'Ver tutoriales',
       };
 
   static IconData _icon(AlertType type) => switch (type) {

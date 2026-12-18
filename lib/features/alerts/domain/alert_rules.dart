@@ -442,9 +442,9 @@ class _Rules {
     yield AppAlert(
       id: alertId(0, AlertSlot.newTutorial),
       type: AlertType.newTutorial,
-      target: const AlertTarget.about(),
+      target: const AlertTarget.help(),
       title: 'Nuevo tutorial',
-      body: 'Hay un video nuevo en «Acerca de»: «${latest.title}».',
+      body: 'Hay un video nuevo en «Ayuda»: «${latest.title}».',
       fireAt: today,
     );
   }

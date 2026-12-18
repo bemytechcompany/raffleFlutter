@@ -430,8 +430,9 @@ void main() {
       ));
 
       final tutorial = activeOf(alerts, AlertType.newTutorial).single;
-      expect(tutorial.target, const AlertTarget.about());
+      expect(tutorial.target, const AlertTarget.help());
       expect(tutorial.body, contains('«Cómo vender»'));
+      expect(tutorial.body, contains('«Ayuda»'));
     });
 
     test('no avisa si ya se vio', () {
@@ -507,7 +508,7 @@ void main() {
         AlertTarget.raffle(12),
         AlertTarget.giveaway(3),
         AlertTarget.trash(),
-        AlertTarget.about(),
+        AlertTarget.help(),
       ]) {
         expect(AlertTarget.fromPayload(target.toPayload()), target);
       }

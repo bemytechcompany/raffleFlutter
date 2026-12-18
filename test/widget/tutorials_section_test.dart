@@ -43,7 +43,7 @@ void main() {
       },
     );
 
-    expect(find.text('Tutoriales'), findsOneWidget);
+    expect(find.text('Tutoriales en video'), findsOneWidget);
     expect(find.text('Cómo exportar la lista de compradores'), findsOneWidget);
     expect(find.text('17 de diciembre de 2026'), findsOneWidget);
 
@@ -120,5 +120,47 @@ void main() {
     expect(find.bySemanticsLabel('Cargando tutoriales'), findsOneWidget);
     pending.complete(const []);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('con límite muestra los primeros y abre la lista completa aparte',
+      (tester) async {
+    final videos = [
+      for (var i = 1; i <= 5; i++)
+        TutorialVideo(
+          id: 'video0000$i',
+          title: 'Video $i',
+          published: DateTime.utc(2026, 12, 18),
+        ),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TutorialsSection(
+              loadVideos: () async => videos,
+              openUrl: (_) async => true,
+              maxVisible: 3,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Video 3'), findsOneWidget);
+    expect(find.text('Video 4'), findsNothing);
+    expect(find.text('Ver todos en YouTube'), findsNothing);
+
+    await tester.tap(find.text('Ver los 5 tutoriales'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tutoriales'), findsOneWidget);
+    expect(find.text('Tutoriales en video'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Ver todos en YouTube'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Video 5'), findsOneWidget);
   });
 }

@@ -7,10 +7,13 @@ import 'package:raffle/features/alerts/data/alert_settings_store.dart';
 import 'package:raffle/features/alerts/data/notification_scheduler.dart';
 import 'package:raffle/features/alerts/domain/alert_data.dart';
 import 'package:raffle/features/alerts/domain/app_alert.dart';
+import 'package:raffle/features/alerts/presentation/alert_navigator.dart';
 import 'package:raffle/features/alerts/presentation/alerts_cubit.dart';
 import 'package:raffle/features/alerts/presentation/pages/alerts_page.dart';
 import 'package:raffle/features/alerts/presentation/widgets/alert_indicators.dart';
+import 'package:raffle/features/help/presentation/help_page.dart';
 import 'package:raffle/features/raffles/presentation/pages/settings_page.dart';
+import 'package:raffle/features/tutorials/data/youtube_playlist_feed.dart';
 
 import '../alerts/alert_fakes.dart';
 
@@ -108,6 +111,54 @@ void main() {
 
       await tester.tap(find.byTooltip('Ajustes'));
       expect(settingsOpened, isTrue);
+    });
+
+    testWidgets('«Ver tutoriales» abre Ayuda y verlos apaga el aviso',
+        (tester) async {
+      final video = TutorialVideo(
+        id: 'abc',
+        title: 'Cómo vender',
+        published: DateTime.utc(2026, 12, 16),
+      );
+      final cubit = AlertsCubit(
+        source: FakeAlertSource(),
+        store: AlertSettingsStore(),
+        loadTutorials: () async => [video],
+        clock: () => fixedNow,
+      );
+      addTearDown(cubit.close);
+      await cubit.start();
+
+      // El navigator lee el cubit desde la raíz, como en la app.
+      final navigator = AlertNavigator(
+        navigatorKey: GlobalKey<NavigatorState>(),
+        loadGiveaway: (_) async => null,
+        loadTutorials: () async => [video],
+      );
+      await tester.pumpWidget(BlocProvider.value(
+        value: cubit,
+        child: MaterialApp(
+          navigatorKey: navigator.navigatorKey,
+          home: AlertsPage(
+            onOpen: navigator.openTarget,
+            onMarkFinished: (_) {},
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hay un video nuevo en «Ayuda»: «Cómo vender».'),
+          findsOneWidget);
+
+      await tester.tap(find.text('Ver tutoriales'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HelpPage), findsOneWidget);
+      expect(find.text('Cómo vender'), findsOneWidget);
+      expect(
+        cubit.state.active.where((a) => a.type == AlertType.newTutorial),
+        isEmpty,
+      );
     });
 
     testWidgets('sin avisos lo dice', (tester) async {

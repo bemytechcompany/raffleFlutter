@@ -202,11 +202,13 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
             ),
             // En la barra principal y no dentro de ajustes: la política de
             // privacidad tiene que ser alcanzable desde cualquier pestaña para
-            // pasar la revisión de las tiendas.
+            // pasar la revisión de las tiendas (Ayuda › Acerca de Raffle).
+            // Ayuda reemplaza al antiguo «Acerca de» en vez de sumar un cuarto
+            // ícono que apretaría la barra en teléfonos pequeños.
             IconButton(
-              icon: const Icon(Icons.info_outline),
-              tooltip: 'Acerca de',
-              onPressed: _navigator.openAbout,
+              icon: const Icon(Icons.help_outline),
+              tooltip: 'Ayuda',
+              onPressed: _navigator.openHelp,
             ),
           ],
         ),

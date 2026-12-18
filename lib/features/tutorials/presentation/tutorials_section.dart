@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../data/youtube_playlist_feed.dart';
 
-/// Videos de la lista de tutoriales de YouTube, para la pantalla «Acerca de».
+/// Videos de la lista de tutoriales de YouTube, para la pantalla «Ayuda».
 ///
 /// Se piden al abrir la pantalla. Sin conexión muestra un aviso con
 /// «Reintentar»; el resto de la app no depende de esto y sigue funcionando
@@ -15,7 +15,17 @@ class TutorialsSection extends StatefulWidget {
     this.loadVideos,
     this.openUrl,
     this.onVideosShown,
+    this.maxVisible,
+    this.showHeader = true,
   });
+
+  /// Cuántos videos mostrar antes del botón «Ver los N tutoriales». La lista
+  /// crece con cada video nuevo y, completa, enterraba el soporte y el resto
+  /// de la pantalla de Ayuda. `null` muestra todos.
+  final int? maxVisible;
+
+  /// En la pantalla que ya se titula «Tutoriales» el encabezado sobra.
+  final bool showHeader;
 
   /// Por defecto lee el feed de YouTube. Se puede cambiar en las pruebas.
   final Future<List<TutorialVideo>> Function()? loadVideos;
@@ -71,28 +81,52 @@ class _TutorialsSectionState extends State<TutorialsSection> {
     }
   }
 
+  /// La lista completa en su propia pantalla, con los videos ya cargados para
+  /// no volver a pedirlos a YouTube.
+  void _openAll(List<TutorialVideo> videos) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Tutoriales')),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TutorialsSection(
+                showHeader: false,
+                loadVideos: () async => videos,
+                openUrl: widget.openUrl,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: const Text(
-            'Tutoriales',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.text,
+        if (widget.showHeader) ...[
+          Semantics(
+            header: true,
+            child: const Text(
+              'Tutoriales en video',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.text,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Videos cortos para sacarle el máximo provecho a la app.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-        ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 4),
+          const Text(
+            'Videos cortos para sacarle el máximo provecho a la app.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+        ],
         FutureBuilder<List<TutorialVideo>>(
           future: _videos,
           builder: (context, snapshot) {
@@ -121,20 +155,31 @@ class _TutorialsSectionState extends State<TutorialsSection> {
                 message: 'Pronto publicaremos tutoriales aquí.',
               );
             }
+            final limit = widget.maxVisible;
+            final shown = limit != null && videos.length > limit
+                ? videos.take(limit).toList()
+                : videos;
+            final hasMore = shown.length < videos.length;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final video in videos) ...[
+                for (final video in shown) ...[
                   _VideoTile(video: video, onTap: () => _open(video.watchUrl)),
                   const SizedBox(height: 12),
                 ],
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => _open(tutorialsPlaylistUrl),
-                    icon: const Icon(Icons.playlist_play),
-                    label: const Text('Ver todos en YouTube'),
-                  ),
+                  child: hasMore
+                      ? TextButton.icon(
+                          onPressed: () => _openAll(videos),
+                          icon: const Icon(Icons.video_library_outlined),
+                          label: Text('Ver los ${videos.length} tutoriales'),
+                        )
+                      : TextButton.icon(
+                          onPressed: () => _open(tutorialsPlaylistUrl),
+                          icon: const Icon(Icons.playlist_play),
+                          label: const Text('Ver todos en YouTube'),
+                        ),
                 ),
               ],
             );

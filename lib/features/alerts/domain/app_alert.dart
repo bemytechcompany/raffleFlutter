@@ -99,7 +99,7 @@ enum AlertType {
   newTutorial(
     key: 'new_tutorial',
     label: 'Nuevos tutoriales',
-    description: 'Cuando hay un video nuevo en «Acerca de». Solo en la app.',
+    description: 'Cuando hay un video nuevo en «Ayuda». Solo en la app.',
     channel: AlertChannel.draws,
     priority: AlertPriority.low,
     phone: false,
@@ -150,7 +150,10 @@ abstract final class AlertSlot {
 /// su propia posición ([AlertSlot.giveawayToday]).
 int alertId(int targetId, int slot) => targetId * 10 + slot;
 
-enum AlertTargetKind { raffle, giveaway, trash, about }
+/// `help` abre la pantalla Ayuda. Antes se llamaba `about`; cambiar el texto
+/// del payload no rompe nada porque solo lo usa el aviso de tutorial nuevo,
+/// que nunca se programa en el teléfono.
+enum AlertTargetKind { raffle, giveaway, trash, help }
 
 /// Dónde lleva un aviso al tocarlo.
 ///
@@ -163,12 +166,12 @@ class AlertTarget extends Equatable {
   const AlertTarget.raffle(int id) : this._(AlertTargetKind.raffle, id);
   const AlertTarget.giveaway(int id) : this._(AlertTargetKind.giveaway, id);
   const AlertTarget.trash() : this._(AlertTargetKind.trash);
-  const AlertTarget.about() : this._(AlertTargetKind.about);
+  const AlertTarget.help() : this._(AlertTargetKind.help);
 
   final AlertTargetKind kind;
   final int? id;
 
-  /// `raffle:12`, `giveaway:3`, `trash` o `about`.
+  /// `raffle:12`, `giveaway:3`, `trash` o `help`.
   String toPayload() => id == null ? kind.name : '${kind.name}:$id';
 
   /// Lee un payload; devuelve `null` si no es de esta versión de la app.
@@ -185,7 +188,7 @@ class AlertTarget extends Equatable {
         final id = parts.length == 2 ? int.tryParse(parts[1]) : null;
         return id == null ? null : AlertTarget._(kind, id);
       case AlertTargetKind.trash:
-      case AlertTargetKind.about:
+      case AlertTargetKind.help:
         return parts.length == 1 ? AlertTarget._(kind) : null;
     }
   }
