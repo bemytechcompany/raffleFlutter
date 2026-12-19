@@ -108,6 +108,11 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
     if (widget.raffle.imagePath == null) {
       titleSize = 28;
     }
+    // El premio de la rifa ya viene puesto en el póster; se puede cambiar
+    // solo para esta imagen.
+    if (widget.raffle.hasPrize) {
+      prizeController.text = widget.raffle.prize!.trim();
+    }
   }
 
   @override

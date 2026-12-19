@@ -9,6 +9,9 @@ import 'available_numbers_message.dart';
 ///
 /// Vendido cuenta como pagado y reservado como pendiente: es lo que la app
 /// ya da a entender en el resumen financiero.
+///
+/// Cada número suma el precio al que se vendió o apartó: si la rifa cambió
+/// de precio después, lo que debe el comprador no cambia.
 class BuyerTicketTotals {
   final int count;
   final int paidCount;
@@ -17,6 +20,10 @@ class BuyerTicketTotals {
   final int paidMinor;
   final int pendingMinor;
 
+  /// El precio de cada número si todos costaron lo mismo; `null` si se
+  /// vendieron a precios distintos y no hay uno solo que mostrar.
+  final int? unitPriceMinor;
+
   const BuyerTicketTotals({
     required this.count,
     required this.paidCount,
@@ -24,18 +31,34 @@ class BuyerTicketTotals {
     required this.totalMinor,
     required this.paidMinor,
     required this.pendingMinor,
+    this.unitPriceMinor,
   });
 
   factory BuyerTicketTotals.of(Raffle raffle, List<Ticket> tickets) {
-    final paid = tickets.where((t) => t.status == 'sold').length;
-    final reserved = tickets.where((t) => t.status == 'reserved').length;
+    var paid = 0, reserved = 0, total = 0, paidMinor = 0, pendingMinor = 0;
+    final prices = <int>{};
+    for (final ticket in tickets) {
+      final price = raffle.priceOf(ticket);
+      prices.add(price);
+      total += price;
+      if (ticket.status == 'sold') {
+        paid++;
+        paidMinor += price;
+      } else if (ticket.status == 'reserved') {
+        reserved++;
+        pendingMinor += price;
+      }
+    }
     return BuyerTicketTotals(
       count: tickets.length,
       paidCount: paid,
       reservedCount: reserved,
-      totalMinor: raffle.priceMinor * tickets.length,
-      paidMinor: raffle.priceMinor * paid,
-      pendingMinor: raffle.priceMinor * reserved,
+      totalMinor: total,
+      paidMinor: paidMinor,
+      pendingMinor: pendingMinor,
+      unitPriceMinor: prices.isEmpty
+          ? raffle.priceMinor
+          : (prices.length == 1 ? prices.single : null),
     );
   }
 }
@@ -118,6 +141,7 @@ String buildBuyerTicketsMessage(Raffle raffle, List<Ticket> tickets) {
 
   final lines = <String>[
     'Boleto de la rifa: ${raffle.name}',
+    if (raffle.hasPrize) 'Premio: ${raffle.prize!.trim()}',
     if (raffle.gameType == 'lottery' && lottery.isNotEmpty)
       'Juega con: $lottery',
     'Fecha del sorteo: ${DateFormat('dd/MM/yyyy').format(raffle.date)}',
@@ -134,7 +158,8 @@ String buildBuyerTicketsMessage(Raffle raffle, List<Ticket> tickets) {
     else
       'Todos pagados.',
     '',
-    'Valor por número: ${Money.format(raffle.priceMinor)}',
+    if (totals.unitPriceMinor != null)
+      'Valor por número: ${Money.format(totals.unitPriceMinor!)}',
     'Total: ${Money.format(totals.totalMinor)}',
     'Pagado: ${Money.format(totals.paidMinor)}',
     if (totals.pendingMinor > 0)

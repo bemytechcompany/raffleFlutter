@@ -84,6 +84,9 @@ class CreateRaffle extends RaffleEvent {
   final String gameType;
   final int digitCount;
 
+  /// Lo que se rifa. Vacío si no se indicó.
+  final String prize;
+
   const CreateRaffle({
     required this.name,
     required this.lotteryNumber,
@@ -93,6 +96,7 @@ class CreateRaffle extends RaffleEvent {
     this.imagePath,
     required this.gameType,
     required this.digitCount,
+    this.prize = '',
   });
 
   @override
@@ -105,6 +109,7 @@ class CreateRaffle extends RaffleEvent {
         imagePath,
         gameType,
         digitCount,
+        prize,
       ];
 }
 
@@ -141,6 +146,13 @@ class UpdateRaffle extends RaffleEvent {
   final DateTime drawDate;
   final String? imagePath;
 
+  /// Pasar también al precio nuevo los boletos ya vendidos o apartados. Por
+  /// defecto no: el precio nuevo solo vale para las ventas siguientes.
+  final bool repriceCommittedTickets;
+
+  /// Lo que se rifa. Vacío lo borra.
+  final String prize;
+
   const UpdateRaffle({
     required this.raffleId,
     required this.name,
@@ -148,6 +160,8 @@ class UpdateRaffle extends RaffleEvent {
     required this.priceMinor,
     required this.drawDate,
     this.imagePath,
+    this.repriceCommittedTickets = false,
+    this.prize = '',
   });
 
   @override
@@ -158,5 +172,7 @@ class UpdateRaffle extends RaffleEvent {
         priceMinor,
         drawDate,
         imagePath,
+        repriceCommittedTickets,
+        prize,
       ];
 }

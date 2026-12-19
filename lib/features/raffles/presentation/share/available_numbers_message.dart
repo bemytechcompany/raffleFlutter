@@ -22,6 +22,7 @@ String buildAvailableNumbersMessage(
 
   final lines = <String>[
     'Rifa: ${raffle.name}',
+    if (raffle.hasPrize) 'Premio: ${raffle.prize!.trim()}',
     if (raffle.gameType == 'lottery' && lottery.isNotEmpty)
       'Juega con: $lottery',
     'Fecha del sorteo: ${DateFormat('dd/MM/yyyy').format(raffle.date)}',
@@ -29,9 +30,20 @@ String buildAvailableNumbersMessage(
     '',
     if (available.isEmpty)
       'Ya no quedan números disponibles.'
+    else if (available.length == tickets.length)
+      // Todos libres: el rango dice más que "100 de 100", y en las de lotería
+      // arranca en 00, como sale el número en la lotería.
+      'Todos los números están disponibles: del '
+          '${raffle.formatTicketNumber(available.first)} al '
+          '${raffle.formatTicketNumber(available.last)}.'
     else ...[
-      'Números disponibles (${available.length} de ${tickets.length}):',
-      compressNumberRanges(available, raffle.formatTicketNumber),
+      // Solo los que quedan: "(93 de 100)" se leía como si 100 siguieran
+      // libres.
+      available.length == 1
+          ? 'Queda 1 número disponible:'
+          : 'Quedan ${available.length} números disponibles:',
+      compressNumberRanges(available, raffle.formatTicketNumber,
+          separator: ' al '),
     ],
     if (note.trim().isNotEmpty) ...['', note.trim()],
   ];

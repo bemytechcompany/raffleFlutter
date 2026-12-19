@@ -487,6 +487,13 @@ class _RaffleListPageState extends State<RaffleListPage> {
                                                       ? 'Lotería: ${raffle.lotteryNumber}'
                                                       : 'Sorteo en la app',
                                                 ),
+                                                if (raffle.hasPrize)
+                                                  Text(
+                                                    'Premio: ${raffle.prize!.trim()}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
                                                 const SizedBox(height: 6),
                                                 ClipRRect(
                                                   borderRadius:

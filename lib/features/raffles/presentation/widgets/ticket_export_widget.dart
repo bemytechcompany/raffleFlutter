@@ -191,6 +191,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                   ),
                 ),
                 const Divider(color: Colors.white24, height: 16),
+                _prizeBanner(raffle),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -216,7 +217,9 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            '#${ticket.number} ',
+                            // Con los ceros de la lotería: «#07», como sale
+                            // en el sorteo.
+                            '#${raffle.formatTicketNumber(ticket.number)} ',
                             style: const TextStyle(
                               color: Colors.tealAccent,
                               fontSize: 42,
@@ -245,7 +248,8 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                             style: const TextStyle(color: Colors.white54),
                           ),
                           Text(
-                            'Precio: ${Money.format(raffle.priceMinor)}',
+                            // El de su venta, no el actual de la rifa.
+                            'Precio: ${Money.format(raffle.priceOf(ticket))}',
                             style: const TextStyle(color: Colors.white54),
                           ),
                         ],
@@ -403,6 +407,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
             ),
           ),
           const Divider(color: Colors.white24, height: 16),
+          _prizeBanner(raffle),
           Text(
             buyer.isEmpty ? '—' : buyer,
             style: const TextStyle(
@@ -463,10 +468,13 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
               Money.format(totals.pendingMinor),
             ),
           const SizedBox(height: 8),
-          Text(
-            'Precio por número: ${Money.format(raffle.priceMinor)}',
-            style: const TextStyle(color: Colors.white54),
-          ),
+          // Con números a precios distintos no hay un precio por número que
+          // dar: los totales ya suman cada uno al suyo.
+          if (totals.unitPriceMinor != null)
+            Text(
+              'Precio por número: ${Money.format(totals.unitPriceMinor!)}',
+              style: const TextStyle(color: Colors.white54),
+            ),
           Text(
             'Fecha del sorteo: ${dateFormat.format(raffle.date)}',
             style: const TextStyle(color: Colors.white54),
@@ -478,6 +486,47 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
               style: TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Lo que se rifa, destacado bajo el título: es lo primero que quiere ver
+  /// quien recibe el boleto. Sin premio no ocupa lugar.
+  Widget _prizeBanner(Raffle raffle) {
+    if (!raffle.hasPrize) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.awardGold.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.awardGold.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.card_giftcard, color: AppColors.awardGold, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(
+                    text: 'Premio: ',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  TextSpan(
+                    text: raffle.prize!.trim(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

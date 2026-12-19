@@ -271,9 +271,16 @@ class _TicketGridState extends State<TicketGrid> {
                             isDense: true,
                             isExpanded: true,
                             items: List.generate(totalPages, (index) {
-                              final start = index * itemsPerPage + 1;
-                              final end = math.min(
-                                  (index + 1) * itemsPerPage, widget.page.total);
+                              // Las de lotería arrancan en 00 (000, 0000) y
+                              // las de la app en 1: la página 1 de una
+                              // lotería es «000-099», no «001-100».
+                              final first =
+                                  widget.raffle.gameType == 'lottery' ? 0 : 1;
+                              final start = first + index * itemsPerPage;
+                              final end = first +
+                                  math.min<int>((index + 1) * itemsPerPage,
+                                      widget.page.total) -
+                                  1;
                               return DropdownMenuItem(
                                 alignment: Alignment.center,
                                 value: index,

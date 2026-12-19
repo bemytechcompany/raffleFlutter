@@ -296,11 +296,22 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
     if (!_validate()) return;
 
     final isReleasing = _status == 'available';
-    final updatedTicket = (_ticket ?? widget.ticket)!.copyWith(
-      status: _status,
-      buyerName: isReleasing ? null : _nameCtrl.text.trim(),
-      buyerContact: isReleasing ? null : _contactCtrl.text.trim(),
-    );
+    final current = (_ticket ?? widget.ticket)!;
+    // Al liberar se arma el boleto de cero: `copyWith(buyerName: null)`
+    // conserva el valor anterior, y la vista previa seguía mostrando al
+    // comprador de antes aunque en la base ya estuviera libre.
+    final updatedTicket = isReleasing
+        ? Ticket(
+            id: current.id,
+            raffleId: current.raffleId,
+            number: current.number,
+            status: 'available',
+          )
+        : current.copyWith(
+            status: _status,
+            buyerName: _nameCtrl.text.trim(),
+            buyerContact: _contactCtrl.text.trim(),
+          );
 
     widget.onEdit(updatedTicket);
 

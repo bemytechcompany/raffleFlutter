@@ -142,8 +142,12 @@ Future<Uint8List> buildTicketsPdf({
       onlyAvailable: onlyAvailable);
   final title = onlyAvailable ? 'Números disponibles' : 'Lista de Compradores';
   final date = DateFormat('dd/MM/yyyy HH:mm').format(now);
-  final sold = tickets.where((t) => t.status == 'sold').length;
+  final soldTickets = tickets.where((t) => t.status == 'sold');
+  final sold = soldTickets.length;
   final reserved = tickets.where((t) => t.status == 'reserved').length;
+  // Cada venta a su precio: si la rifa cambió de precio, lo vendido antes no.
+  final soldMinor =
+      soldTickets.fold<int>(0, (sum, t) => sum + raffle.priceOf(t));
 
   final doc = pw.Document(title: '$title - ${raffle.name}');
   doc.addPage(
@@ -164,6 +168,11 @@ Future<Uint8List> buildTicketsPdf({
                         fontSize: 24, fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 5),
                 pw.Text(raffle.name, style: const pw.TextStyle(fontSize: 16)),
+                if (raffle.hasPrize) ...[
+                  pw.SizedBox(height: 3),
+                  pw.Text('Premio: ${raffle.prize!.trim()}',
+                      style: const pw.TextStyle(fontSize: 12)),
+                ],
               ],
             ),
             pw.Column(
@@ -239,7 +248,7 @@ Future<Uint8List> buildTicketsPdf({
                 ],
               ),
               pw.Text(
-                'Valor total: ${Money.format(raffle.priceMinor * sold)}',
+                'Valor total: ${Money.format(soldMinor)}',
                 style:
                     pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
               ),

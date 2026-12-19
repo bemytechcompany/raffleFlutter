@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'package:raffle/core/db/app_database.dart';
+import 'package:raffle/features/raffles/data/datasources/raffle_local_datasource.dart';
 import 'package:raffle/features/raffles/data/models/raffle_model.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket_counts.dart';
 
@@ -43,9 +44,7 @@ class AlertLocalDatasource implements AlertSource {
 
     final rows = await db.rawQuery('''
       SELECT r.*,
-             COALESCE(SUM(CASE WHEN t.status = 'sold'      THEN 1 ELSE 0 END), 0) AS sold_count,
-             COALESCE(SUM(CASE WHEN t.status = 'reserved'  THEN 1 ELSE 0 END), 0) AS reserved_count,
-             COALESCE(SUM(CASE WHEN t.status = 'available' THEN 1 ELSE 0 END), 0) AS available_count
+      ${RaffleLocalDatasource.ticketCountColumns}
       FROM raffles r
       LEFT JOIN tickets t ON t.raffle_id = r.id
       WHERE $open
@@ -73,6 +72,8 @@ class AlertLocalDatasource implements AlertSource {
             sold: row['sold_count'] as int,
             reserved: row['reserved_count'] as int,
             available: row['available_count'] as int,
+            soldMinor: row['sold_minor'] as int,
+            reservedMinor: row['reserved_minor'] as int,
           ),
           reservedAt: reservedAt[row['id'] as int] ?? const [],
         ),

@@ -27,10 +27,12 @@ class FinancialSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Todo en unidades mínimas: aritmética entera, sin error de redondeo.
-    final collected = counts.collectedMinor(raffle.priceMinor);
-    final pending = counts.reservedMinor(raffle.priceMinor);
+    // Lo vendido y lo apartado van al precio de cada boleto; solo lo que
+    // falta por vender usa el actual, así cambiarlo no altera lo cobrado.
+    final collected = counts.soldMinor;
+    final pending = counts.reservedMinor;
     final remaining = counts.remainingMinor(raffle.priceMinor);
-    final total = raffle.goalMinor;
+    final total = counts.goalMinor(raffle.priceMinor);
 
     // TalkBack lo lee como un solo resumen: suelto, cada cifra sonaba sin
     // decir a qué correspondía.

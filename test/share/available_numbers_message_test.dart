@@ -64,9 +64,48 @@ void main() {
         'Fecha del sorteo: 24/12/2026\n'
         'Valor por número: ${Money.format(1000000)}\n'
         '\n'
-        'Números disponibles (4 de 6):\n'
-        '01 a 04',
+        'Quedan 4 números disponibles:\n'
+        '01 al 04',
       );
+    });
+
+    test('lotería con todos libres: el rango desde 00, no "100 de 100"', () {
+      final all = [for (var n = 0; n < 100; n++) ticket(n, 'available')];
+      final message = buildAvailableNumbersMessage(buildRaffle(), all);
+
+      expect(message,
+          endsWith('Todos los números están disponibles: del 00 al 99.'));
+      expect(message, isNot(contains('100')));
+    });
+
+    test('rifa de la app con todos libres: del 1 al 100', () {
+      final all = [for (var n = 1; n <= 100; n++) ticket(n, 'available')];
+      final message =
+          buildAvailableNumbersMessage(buildRaffle(gameType: 'app'), all);
+
+      expect(message,
+          endsWith('Todos los números están disponibles: del 1 al 100.'));
+    });
+
+    test('cuenta solo los libres, no el total de la rifa', () {
+      final many = [
+        for (var n = 0; n < 100; n++)
+          ticket(n, n < 5 ? 'sold' : (n < 7 ? 'reserved' : 'available')),
+      ];
+      final message =
+          buildAvailableNumbersMessage(buildRaffle(gameType: 'app'), many);
+
+      expect(message, contains('Quedan 93 números disponibles:'));
+      expect(message, isNot(contains('100')));
+    });
+
+    test('un solo número libre va en singular', () {
+      final message = buildAvailableNumbersMessage(
+        buildRaffle(),
+        [ticket(0, 'sold'), ticket(1, 'available')],
+      );
+
+      expect(message, contains('Queda 1 número disponible:'));
     });
 
     test('la rifa que se juega en la app no menciona lotería', () {
@@ -74,7 +113,7 @@ void main() {
           buildAvailableNumbersMessage(buildRaffle(gameType: 'app'), tickets);
 
       expect(message, isNot(contains('Juega con')));
-      expect(message, endsWith('1 a 4'));
+      expect(message, endsWith('1 al 4'));
     });
 
     test('agrega el mensaje personalizado al final', () {
@@ -84,7 +123,7 @@ void main() {
         note: '  Escríbeme para apartar el tuyo  ',
       );
 
-      expect(message, endsWith('01 a 04\n\nEscríbeme para apartar el tuyo'));
+      expect(message, endsWith('01 al 04\n\nEscríbeme para apartar el tuyo'));
     });
 
     test('avisa cuando ya no quedan números', () {

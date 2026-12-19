@@ -87,6 +87,8 @@ class RaffleRepositoryImpl implements RaffleRepository {
         sold: row['sold_count'] as int,
         reserved: row['reserved_count'] as int,
         available: row['available_count'] as int,
+        soldMinor: row['sold_minor'] as int,
+        reservedMinor: row['reserved_minor'] as int,
       ),
     );
   }
@@ -231,7 +233,10 @@ class RaffleRepositoryImpl implements RaffleRepository {
   }
 
   @override
-  Future<void> updateRaffle(Raffle raffle) async {
+  Future<void> updateRaffle(
+    Raffle raffle, {
+    bool repriceCommittedTickets = false,
+  }) async {
     final raffleId = raffle.id;
     if (raffleId == null) {
       throw ArgumentError('No se puede actualizar una rifa sin id');
@@ -244,6 +249,18 @@ class RaffleRepositoryImpl implements RaffleRepository {
       priceMinor: raffle.priceMinor,
       date: raffle.date,
       imagePath: raffle.imagePath,
+      prize: raffle.prize,
+      repriceCommittedTickets: repriceCommittedTickets,
+    );
+  }
+
+  @override
+  Future<CommittedPrices> getCommittedPrices(int raffleId) async {
+    final row = await raffleLocalDatasource.getCommittedPrices(raffleId);
+    return CommittedPrices(
+      count: row['total'] ?? 0,
+      minPriceMinor: row['min_price'],
+      maxPriceMinor: row['max_price'],
     );
   }
 

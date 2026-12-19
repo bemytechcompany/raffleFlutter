@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:raffle/features/raffles/presentation/bloc/raffle_bloc.dart';
 import 'package:raffle/features/raffles/presentation/bloc/raffle_event.dart';
 import 'package:raffle/features/raffles/presentation/bloc/raffle_state.dart';
+import 'package:raffle/features/raffles/presentation/widgets/prize_field.dart';
 import 'package:raffle/core/money/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
@@ -27,6 +28,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
   final _lotteryNumberController = TextEditingController();
   final _priceController = TextEditingController();
   final _totalTicketsController = TextEditingController();
+  final _prizeController = TextEditingController();
 
   DateTime? _drawDate;
   File? _selectedImage;
@@ -42,6 +44,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
     _lotteryNumberController.dispose();
     _priceController.dispose();
     _totalTicketsController.dispose();
+    _prizeController.dispose();
     super.dispose();
   }
 
@@ -78,6 +81,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
             imagePath: _selectedImage?.path,
             gameType: _gameType,
             digitCount: _digitCount,
+            prize: _prizeController.text.trim(),
           ),
         );
   }
@@ -195,6 +199,13 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                           },
                         ),
                         const SizedBox(height: 16),
+                        PrizeField(
+                          controller: _prizeController,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         TextFormField(
                           controller: _priceController,
                           keyboardType: TextInputType.number,
@@ -310,7 +321,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                           TextFormField(
                             controller: _lotteryNumberController,
                             decoration: InputDecoration(
-                              labelText: 'Nombre de la loteria',
+                              labelText: 'Nombre de la lotería',
                               prefixIcon: const Icon(Icons.confirmation_number),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),

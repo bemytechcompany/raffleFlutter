@@ -200,10 +200,18 @@ void main() {
       expect(summaries.first['sold_count'], 2);
       expect(summaries.first['reserved_count'], 1);
       expect(summaries.first['available_count'], 3);
+      expect(summaries.first['sold_minor'], 200000);
+      expect(summaries.first['reserved_minor'], 100000);
 
       expect(
         await datasource.getTicketStatusCounts(raffleId),
-        {'available': 3, 'reserved': 1, 'sold': 2},
+        {
+          'available': 3,
+          'reserved': 1,
+          'sold': 2,
+          'sold_minor': 200000,
+          'reserved_minor': 100000,
+        },
       );
     });
 
@@ -213,6 +221,8 @@ void main() {
       final summaries = await datasource.getRaffleSummaries();
       expect(summaries.first['sold_count'], 0);
       expect(summaries.first['available_count'], 0);
+      expect(summaries.first['sold_minor'], 0);
+      expect(summaries.first['reserved_minor'], 0);
     });
 
     test('poner un boleto como disponible borra al comprador', () async {

@@ -39,14 +39,18 @@ class SelectionBar extends StatelessWidget {
     final count = tickets.length;
     final numbers = tickets.map((t) => t.number).toList();
     final format = raffle.formatTicketNumber;
-    final total = raffle.priceMinor * count;
+    // Una venta nueva va al precio actual; lo ya vendido o apartado, al suyo.
+    final prices = tickets.map(raffle.priceOf).toList();
+    final total = prices.fold<int>(0, (sum, price) => sum + price);
+    final unitPrice = prices.toSet().length == 1 ? prices.first : null;
     final noun = count == 1 ? 'número' : 'números';
 
     final summary = count == 0
         ? 'Toca los números para seleccionarlos'
         : shortNumberList(numbers, format);
-    final totalText =
-        '$count $noun × ${Money.format(raffle.priceMinor)} = ${Money.format(total)}';
+    final totalText = unitPrice == null
+        ? '$count $noun = ${Money.format(total)}'
+        : '$count $noun × ${Money.format(unitPrice)} = ${Money.format(total)}';
     // Lo que anuncia TalkBack cada vez que cambia la selección: «40 a 45» se
     // entiende mejor hablado que «40–45».
     final spoken = count == 0

@@ -522,6 +522,44 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                       ],
                                     ),
                                   ),
+                                  if (raffle!.hasPrize) ...[
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.card_giftcard,
+                                          color: AppColors.text,
+                                          size: 18,
+                                          shadows: [
+                                            Shadow(
+                                              offset: const Offset(0, 1),
+                                              blurRadius: 3,
+                                              color: AppColors.blackWithOpacity(0.5),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Premio: ${raffle!.prize!.trim()}',
+                                            style: TextStyle(
+                                              color: AppColors.text,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                              shadows: [
+                                                Shadow(
+                                                  offset: const Offset(0, 1),
+                                                  blurRadius: 3,
+                                                  color: AppColors.blackWithOpacity(0.5),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                   // Mostrar número ganador si existe
                                   if (raffle!.hasWinner) ...[
                                     const SizedBox(height: 8),
@@ -590,12 +628,15 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     .add(LoadTicketPage(page));
                               },
                             ),
-                            // Con la barra de selección abajo hace falta más
-                            // aire para que no tape la paginación.
+                            // Con la barra de selección o el botón rojo de
+                            // «Eliminar Rifa» abajo hace falta más aire para
+                            // que no tapen la última fila ni la paginación.
                             ListenableBuilder(
                               listenable: _selection,
                               builder: (context, _) => SizedBox(
-                                height: _selection.active ? 220 : 60,
+                                height: _selection.active
+                                    ? 220
+                                    : (raffle!.status == 'expired' ? 130 : 60),
                               ),
                             ),
                           ],

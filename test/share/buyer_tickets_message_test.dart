@@ -62,6 +62,37 @@ void main() {
     expect(message, contains('Pendiente: ${Money.format(1000000)}'));
   });
 
+  test('cada número cuenta al precio al que se vendió', () {
+    // La rifa ya cuesta $10.000, pero el 5 se vendió a $8.000 y el 47 se
+    // apartó a $9.000.
+    final mixed = [
+      ticket(5, 'sold').copyWith(priceMinor: 800000),
+      ticket(12, 'sold'), // sin precio guardado: vale el actual
+      ticket(47, 'reserved').copyWith(priceMinor: 900000),
+    ];
+
+    final totals = BuyerTicketTotals.of(raffle, mixed);
+    expect(totals.paidMinor, 800000 + 1000000);
+    expect(totals.pendingMinor, 900000);
+    expect(totals.totalMinor, 2700000);
+    expect(totals.unitPriceMinor, isNull);
+
+    final message = buildBuyerTicketsMessage(raffle, mixed);
+    expect(message, contains('Total: ${Money.format(2700000)}'));
+    expect(message, isNot(contains('Valor por número')),
+        reason: 'no hay un único precio que dar');
+  });
+
+  test('con todos al mismo precio lo dice, aunque la rifa ya cueste otro', () {
+    final old = [
+      ticket(1, 'sold').copyWith(priceMinor: 800000),
+      ticket(2, 'sold').copyWith(priceMinor: 800000),
+    ];
+    expect(BuyerTicketTotals.of(raffle, old).unitPriceMinor, 800000);
+    expect(buildBuyerTicketsMessage(raffle, old),
+        contains('Valor por número: ${Money.format(800000)}'));
+  });
+
   test('si todo está pagado no habla de pendientes', () {
     final message = buildBuyerTicketsMessage(
         raffle, [ticket(1, 'sold'), ticket(2, 'sold')]);

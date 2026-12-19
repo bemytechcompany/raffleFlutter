@@ -69,7 +69,8 @@ void main() {
       addTearDown(() => dir.delete(recursive: true));
       final path = p.join(dir.path, 'raffle_app.db');
 
-      // Una base de la versión 1: `tickets` todavía sin `reserved_at`.
+      // Una base de la versión 1: `tickets` todavía sin `reserved_at`. La
+      // rifa sí tenía precio desde la versión 1, y la migración a la 3 lo usa.
       var db = await databaseFactoryFfi.openDatabase(
         path,
         options: OpenDatabaseOptions(
@@ -77,7 +78,8 @@ void main() {
           onConfigure: AppSchema.onConfigure,
           onCreate: (db, _) async {
             await db.execute(
-              'CREATE TABLE raffles (id INTEGER PRIMARY KEY, name TEXT)',
+              'CREATE TABLE raffles '
+              '(id INTEGER PRIMARY KEY, name TEXT, price_minor INTEGER)',
             );
             await db.execute('''
               CREATE TABLE tickets (
@@ -92,7 +94,8 @@ void main() {
           },
         ),
       );
-      await db.insert('raffles', {'id': 1, 'name': 'Vieja'});
+      await db.insert(
+          'raffles', {'id': 1, 'name': 'Vieja', 'price_minor': 100000});
       await db.insert('tickets', {
         'raffle_id': 1,
         'number': 7,
