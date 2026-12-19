@@ -7,7 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 ///
 /// Las tiendas exigen que la política de privacidad se pueda abrir desde
 /// dentro de la app, no solo desde la ficha de la tienda, así que esta
-/// pantalla cuelga del menú principal y no de un ajuste escondido.
+/// pantalla cuelga de «Ayuda» en la barra principal y no de un ajuste
+/// escondido. Los tutoriales, que antes vivían aquí, están ahora en «Ayuda».
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 

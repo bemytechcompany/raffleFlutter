@@ -31,6 +31,7 @@ class RaffleDetails extends Equatable {
         raffle.status,
         raffle.winningNumber,
         raffle.imagePath,
+        raffle.prize,
         raffle.updatedAt,
         counts,
         buyers,

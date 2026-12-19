@@ -27,11 +27,35 @@ class FinancialSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Todo en unidades mínimas: aritmética entera, sin error de redondeo.
-    final collected = counts.collectedMinor(raffle.priceMinor);
-    final pending = counts.reservedMinor(raffle.priceMinor);
+    // Lo vendido y lo apartado van al precio de cada boleto; solo lo que
+    // falta por vender usa el actual, así cambiarlo no altera lo cobrado.
+    final collected = counts.soldMinor;
+    final pending = counts.reservedMinor;
     final remaining = counts.remainingMinor(raffle.priceMinor);
-    final total = raffle.goalMinor;
+    final total = counts.goalMinor(raffle.priceMinor);
 
+    // TalkBack lo lee como un solo resumen: suelto, cada cifra sonaba sin
+    // decir a qué correspondía.
+    final semanticsLabel = 'Resumen financiero. '
+        'Meta de ventas: ${Money.format(total)}. '
+        'Cobrado: ${Money.format(collected)}, '
+        '${percentFormat.format(counts.soldRatio)}. '
+        'Reservado: ${Money.format(pending)}, '
+        '${percentFormat.format(counts.reservedRatio)}. '
+        'Pendiente: ${Money.format(remaining)}, '
+        '${percentFormat.format(counts.availableRatio)}. '
+        'Total ventas: ${Money.format(collected + pending)}. '
+        '${raffle.totalTickets} tickets.';
+
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: _buildCard(collected, pending, remaining, total),
+    );
+  }
+
+  Widget _buildCard(int collected, int pending, int remaining, int total) {
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(

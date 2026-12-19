@@ -23,13 +23,13 @@ class RaffleSummary extends Equatable {
   int get availableCount => counts.available;
   int get ticketCount => counts.total;
 
-  /// Dinero ya cobrado, en unidades mínimas.
-  int get collectedMinor => counts.collectedMinor(raffle.priceMinor);
+  /// Dinero ya cobrado, en unidades mínimas, al precio de cada venta.
+  int get collectedMinor => counts.soldMinor;
 
   /// Dinero comprometido pero no cobrado, en unidades mínimas.
-  int get reservedMinor => counts.reservedMinor(raffle.priceMinor);
+  int get reservedMinor => counts.reservedMinor;
 
-  /// Dinero que falta por vender, en unidades mínimas.
+  /// Dinero que falta por vender, al precio actual, en unidades mínimas.
   int get remainingMinor => counts.remainingMinor(raffle.priceMinor);
 
   double get soldRatio => counts.soldRatio;

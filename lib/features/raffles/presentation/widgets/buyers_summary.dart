@@ -24,6 +24,20 @@ class BuyersSummary extends StatelessWidget {
       'reserved': buyers.reserved,
     };
 
+    // Un solo botón para TalkBack: suelto leía "2", "Total", "1"... sin decir
+    // que la tarjeta abre la lista.
+    return Semantics(
+      button: true,
+      label: 'Compradores. Total: ${buyers.total}. '
+          'Vendidas: ${buyers.sold}. Reservadas: ${buyers.reserved}. '
+          'Ver lista',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: _buildCard(context, buyersCount),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, Map<String, int> buyersCount) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: InkWell(
@@ -57,12 +71,15 @@ class BuyersSummary extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Blanco y no el negro de los botones verdes: este
+                        // fondo es verde al 10 % sobre gris oscuro, y el
+                        // negro quedaba en 1,6:1; el blanco da ~13:1.
                         const Text(
                           'Ver lista',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.buttonGreenForeground,
+                            color: AppColors.text,
                           ),
                         ),
                         const SizedBox(width: 4),

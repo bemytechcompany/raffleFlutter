@@ -163,6 +163,7 @@ class _StatusModalState extends State<StatusModal>
                         ),
                         IconButton(
                           onPressed: widget.onClose,
+                          tooltip: 'Cerrar',
                           icon: const Icon(Icons.close, color: Colors.white70),
                           style: IconButton.styleFrom(
                             backgroundColor: Colors.white.withAlpha(26),

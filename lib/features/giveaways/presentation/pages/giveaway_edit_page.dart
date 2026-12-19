@@ -42,6 +42,9 @@ class _GiveawayEditPageState extends State<GiveawayEditPage> {
   }
 
   Future<void> _pickDate() async {
+    // Sin esto, al cerrar el calendario el foco volvía al último campo y el
+    // teclado se abría solo.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showDatePicker(
       context: context,
       initialDate: _drawDate,

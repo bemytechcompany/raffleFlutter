@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
+import 'package:raffle/features/raffles/domain/entities/ticket_counts.dart';
 import 'package:raffle/features/raffles/presentation/bloc/raffle_bloc.dart';
 import 'package:raffle/features/raffles/presentation/bloc/raffle_event.dart';
+import 'package:raffle/features/raffles/presentation/widgets/price_change_dialog.dart';
+import 'package:raffle/features/raffles/presentation/widgets/prize_field.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'package:raffle/core/money/money.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
@@ -26,6 +29,7 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
   late TextEditingController _nameController;
   late TextEditingController _lotteryNumberController;
   late TextEditingController _priceController;
+  late TextEditingController _prizeController;
   late DateTime _drawDate;
   File? _selectedImage;
   late String _gameType;
@@ -37,6 +41,7 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
     _lotteryNumberController = TextEditingController(text: widget.raffle.lotteryNumber);
     _priceController = TextEditingController(
         text: Money.toEditableString(widget.raffle.priceMinor));
+    _prizeController = TextEditingController(text: widget.raffle.prize ?? '');
     _drawDate = widget.raffle.date;
     _gameType = widget.raffle.gameType;
     if (widget.raffle.imagePath != null) {
@@ -49,6 +54,7 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
     _nameController.dispose();
     _lotteryNumberController.dispose();
     _priceController.dispose();
+    _prizeController.dispose();
     super.dispose();
   }
 
@@ -61,23 +67,68 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
     }
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
+  /// Evita abrir dos veces la pregunta del precio con un doble toque.
+  bool _submitting = false;
+
+  Future<void> _submit() async {
+    if (_submitting || !(_formKey.currentState?.validate() ?? false)) return;
+    _submitting = true;
+    try {
       // El validador ya garantizó que el precio se puede convertir.
       final priceMinor = Money.tryParse(_priceController.text)!;
+      final bloc = context.read<RaffleBloc>();
 
-      context.read<RaffleBloc>().add(
-            UpdateRaffle(
-              raffleId: widget.raffle.id!,
-              name: _nameController.text.trim(),
-              lotteryNumber: _gameType == 'lottery' ? _lotteryNumberController.text.trim() : '',
-              priceMinor: priceMinor,
-              drawDate: _drawDate,
-              imagePath: _selectedImage?.path,
-            ),
-          );
+      final reprice = await _askRepriceIfNeeded(bloc, priceMinor);
+      if (reprice == null || !mounted) return;
+
+      bloc.add(
+        UpdateRaffle(
+          raffleId: widget.raffle.id!,
+          name: _nameController.text.trim(),
+          lotteryNumber: _gameType == 'lottery' ? _lotteryNumberController.text.trim() : '',
+          priceMinor: priceMinor,
+          drawDate: _drawDate,
+          imagePath: _selectedImage?.path,
+          repriceCommittedTickets: reprice,
+          prize: _prizeController.text.trim(),
+        ),
+      );
       Navigator.pop(context);
+    } finally {
+      _submitting = false;
     }
+  }
+
+  /// Si el precio cambia y ya hay números vendidos o apartados a otro precio,
+  /// pregunta cuál les queda. Sin preguntar, cambiar el precio cambiaba
+  /// también lo ya cobrado.
+  ///
+  /// Devuelve si hay que pasarlos al precio nuevo, o `null` si se canceló o
+  /// no se pudo consultar: entonces no se guarda nada.
+  Future<bool?> _askRepriceIfNeeded(RaffleBloc bloc, int priceMinor) async {
+    if (priceMinor == widget.raffle.priceMinor) return false;
+
+    final CommittedPrices committed;
+    try {
+      committed = await bloc.repository.getCommittedPrices(widget.raffle.id!);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo revisar los números vendidos: $e')),
+        );
+      }
+      return null;
+    }
+    if (!committed.anyPricedOtherThan(priceMinor)) return false;
+    if (!mounted) return null;
+
+    final choice = await showPriceChangeDialog(
+      context,
+      committed: committed,
+      newPriceMinor: priceMinor,
+    );
+    if (choice == null) return null;
+    return choice == PriceChangeChoice.repriceAll;
   }
 
   @override
@@ -164,6 +215,8 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                   },
                 ),
                 const SizedBox(height: 16),
+                PrizeField(controller: _prizeController),
+                const SizedBox(height: 16),
                 if (_gameType == 'lottery') ...[
                   TextFormField(
                     controller: _lotteryNumberController,
@@ -206,6 +259,9 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                     '${_drawDate.day}/${_drawDate.month}/${_drawDate.year}',
                   ),
                   onTap: () async {
+                    // Sin esto, al cerrar el calendario el foco volvía al
+                    // último campo y el teclado se abría solo.
+                    FocusManager.instance.primaryFocus?.unfocus();
                     final date = await showDatePicker(
                       context: context,
                       initialDate: _drawDate,

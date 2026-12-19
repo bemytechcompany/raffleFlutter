@@ -89,6 +89,7 @@ class RaffleBloc extends Bloc<RaffleEvent, RaffleState> {
         imagePath: event.imagePath,
         gameType: event.gameType,
         digitCount: event.digitCount,
+        prize: event.prize.trim(),
       );
 
       // Los números se guardan como enteros: la lotería empieza en 0 (00, 01…)
@@ -154,10 +155,19 @@ class RaffleBloc extends Bloc<RaffleEvent, RaffleState> {
       priceMinor: event.priceMinor,
       date: event.drawDate,
       imagePath: event.imagePath,
+      // Siempre un texto, aunque sea vacío: `copyWith` ignora los `null` y
+      // así borrar el premio en el formulario sí lo borra.
+      prize: event.prize.trim(),
       updatedAt: DateTime.now(),
     );
 
-    await _mutate(emit, () => repository.updateRaffle(updated));
+    await _mutate(
+      emit,
+      () => repository.updateRaffle(
+        updated,
+        repriceCommittedTickets: event.repriceCommittedTickets,
+      ),
+    );
   }
 
   /// Ejecuta un cambio y vuelve a publicar la página actual.
