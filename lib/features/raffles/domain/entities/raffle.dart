@@ -22,6 +22,10 @@ class Raffle {
   final int digitCount; // 2, 3 o 4 dígitos
   final String? winningNumber;
 
+  /// Lo que se rifa («Moto Yamaha FZ 2025»), en texto libre. Opcional: las
+  /// rifas creadas antes de existir el campo no lo tienen.
+  final String? prize;
+
   /// Momento en que se envió a la papelera. `null` si está activa.
   final DateTime? deletedAt;
 
@@ -40,10 +44,14 @@ class Raffle {
     required this.gameType,
     required this.digitCount,
     this.winningNumber,
+    this.prize,
     this.deletedAt,
   });
 
   bool get isInTrash => deletedAt != null;
+
+  /// Hay un premio que mostrar. Un texto con solo espacios no cuenta.
+  bool get hasPrize => prize != null && prize!.trim().isNotEmpty;
 
   /// La rifa ya tiene número ganador.
   ///
@@ -59,8 +67,23 @@ class Raffle {
   /// número se fija a mano y nadie cambia el estado después.
   bool get isLocked => status != 'active' || hasWinner;
 
-  /// Importe total si se vendieran todos los boletos, en unidades mínimas.
-  int get goalMinor => priceMinor * totalTickets;
+  /// Lo que vale [ticket], en unidades mínimas: el precio al que se vendió o
+  /// apartó. Un disponible, o uno sin precio guardado, vale el actual.
+  ///
+  /// Se mira el estado y no solo el precio guardado porque una copia en
+  /// memoria liberada con `copyWith` conserva el precio de su venta anterior.
+  int priceOf(Ticket ticket) => ticket.status == 'available'
+      ? priceMinor
+      : (ticket.priceMinor ?? priceMinor);
+
+  /// El número del boleto tal como se muestra en la app.
+  ///
+  /// En las rifas de lotería se conservan los ceros a la izquierda ("07"),
+  /// porque así sale el número en la lotería; en las que se juegan en la app
+  /// el número va tal cual.
+  String formatTicketNumber(int number) => gameType == 'lottery'
+      ? number.toString().padLeft(digitCount, '0')
+      : number.toString();
 
   Raffle copyWith({
     int? id,
@@ -77,6 +100,7 @@ class Raffle {
     String? gameType,
     int? digitCount,
     String? winningNumber,
+    String? prize,
     DateTime? deletedAt,
   }) {
     return Raffle(
@@ -94,6 +118,7 @@ class Raffle {
       gameType: gameType ?? this.gameType,
       digitCount: digitCount ?? this.digitCount,
       winningNumber: winningNumber ?? this.winningNumber,
+      prize: prize ?? this.prize,
       deletedAt: deletedAt ?? this.deletedAt,
     );
   }

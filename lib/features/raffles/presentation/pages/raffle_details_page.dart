@@ -16,6 +16,11 @@ import 'package:raffle/features/raffles/presentation/pages/raffle_edit_page.dart
 import 'package:raffle/features/raffles/presentation/pages/raffle_share_page.dart';
 import 'package:raffle/features/raffles/presentation/widgets/buyers_summary.dart';
 import 'package:raffle/features/raffles/presentation/pages/buyers_list_page.dart';
+import 'package:raffle/features/raffles/presentation/selection/number_list_parser.dart';
+import 'package:raffle/features/raffles/presentation/selection/ticket_selection.dart';
+import 'package:raffle/features/raffles/presentation/widgets/bulk_assign_dialog.dart';
+import 'package:raffle/features/raffles/presentation/widgets/buyer_ticket_dialog.dart';
+import 'package:raffle/features/raffles/presentation/widgets/selection_bar.dart';
 import 'package:raffle/core/theme/app_colors.dart';
 import 'dart:io';
 
@@ -36,6 +41,10 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
   late ScrollController _scrollController;
   late ValueNotifier<double> _scrollOffset;
 
+  /// Modo selección de varios números. Es estado de la pantalla: no se
+  /// guarda y se pierde al salir.
+  final TicketSelection _selection = TicketSelection();
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +59,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _scrollOffset.dispose();
+    _selection.dispose();
     super.dispose();
   }
 
@@ -83,6 +93,9 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
 
   void _openTicketInfoModal(Ticket ticket) {
     if (raffle == null) return;
+    // El bloc se resuelve aquí: el diálogo se monta en el Navigator raíz y
+    // desde su propio context no lo encontraría.
+    final bloc = context.read<RaffleDetailsBloc>();
 
     showDialog(
       context: context,
@@ -94,6 +107,296 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
         onEdit: (updatedTicket) {
           _handleTicketUpdate(updatedTicket);
         },
+        loadBuyerTickets: (t) => bloc.findTicketsOfBuyer(
+          buyerName: t.buyerName,
+          buyerContact: t.buyerContact,
+        ),
+        loadKnownBuyers: bloc.loadKnownBuyers,
+        onSelectTickets: _selectTickets,
+      ),
+    );
+  }
+
+  // --------------------------------------------------------------------
+  // Modo selección
+  // --------------------------------------------------------------------
+
+  /// «Seleccionarlos» en la ficha de un número: cierra la ficha y entra en
+  /// modo selección con todos los números de ese comprador.
+  void _selectTickets(List<Ticket> tickets) {
+    Navigator.of(context).pop();
+    if (raffle?.isLocked ?? true) return;
+    _selection.start(tickets);
+  }
+
+  static String _plural(int n, String one, String many) => n == 1 ? one : many;
+
+  List<int> _idsOf(List<Ticket> tickets) =>
+      [for (final t in tickets) if (t.id != null) t.id!];
+
+  /// «Asignar a comprador»: pide estado, nombre y contacto, avisa si algún
+  /// número ya es de otra persona y guarda todo junto.
+  Future<void> _assignSelected() async {
+    final current = raffle;
+    if (current == null || _selection.isEmpty) return;
+    final bloc = context.read<RaffleDetailsBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final numbers = _selection.numbers;
+
+    final knownBuyers = await bloc.loadKnownBuyers();
+    if (!mounted) return;
+    final result = await showDialog<BulkAssignResult>(
+      context: context,
+      builder: (_) => BulkAssignDialog(
+        raffle: current,
+        numbers: numbers,
+        knownBuyers: knownBuyers,
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    // Lo que hay en la base ahora y no la copia de cuando se marcó: con eso
+    // se avisa de conflictos y «Deshacer» deja cada fila como estaba.
+    final previous = await bloc.findTicketsByNumbers(numbers);
+    if (!mounted || previous.isEmpty) return;
+
+    final conflicts = ticketsOwnedByOthers(
+      previous,
+      name: result.name,
+      contact: result.contact,
+    );
+    if (conflicts.isNotEmpty) {
+      final replace = await _confirm(
+        title: 'Estos números ya tienen comprador',
+        message: '${describeConflicts(conflicts, current.formatTicketNumber)}'
+            '\n\n¿Reemplazarlos por ${result.name}?',
+        confirmLabel: 'Reemplazar',
+      );
+      if (replace != true || !mounted) return;
+    }
+
+    bloc.add(EditTickets(
+      ticketIds: _idsOf(previous),
+      status: result.status,
+      buyerName: result.name,
+      buyerContact: result.contact,
+    ));
+    _selection.exit();
+
+    final n = previous.length;
+    final verb = result.status == 'sold'
+        ? _plural(n, 'vendido a', 'vendidos a')
+        : _plural(n, 'reservado para', 'reservados para');
+    _showUndo(
+      messenger,
+      '$n ${_plural(n, 'número', 'números')} $verb ${result.name}',
+      previous,
+      sendTicketTo: (name: result.name, contact: result.contact),
+    );
+  }
+
+  /// «Liberar» siempre pregunta: borra el nombre y el contacto.
+  Future<void> _releaseSelected() async {
+    final current = raffle;
+    if (current == null || _selection.isEmpty) return;
+    final bloc = context.read<RaffleDetailsBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+    final numbers = _selection.numbers;
+    final n = numbers.length;
+
+    final ok = await _confirm(
+      title: 'Liberar $n ${_plural(n, 'número', 'números')}',
+      message: '${shortNumberList(numbers, current.formatTicketNumber)}\n\n'
+          'Se borrarán el nombre y el contacto de '
+          '${_plural(n, 'ese número', 'esos números')} y '
+          '${_plural(n, 'quedará disponible', 'quedarán disponibles')}. '
+          'Podrás deshacerlo justo después.',
+      confirmLabel: 'Liberar',
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+
+    final previous = await bloc.findTicketsByNumbers(numbers);
+    if (!mounted || previous.isEmpty) return;
+
+    bloc.add(EditTickets(ticketIds: _idsOf(previous), status: 'available'));
+    _selection.exit();
+    _showUndo(
+      messenger,
+      '${previous.length} ${_plural(previous.length, 'número liberado', 'números liberados')}',
+      previous,
+    );
+  }
+
+  /// «Marcar pagados»: los reservados pasan a vendidos y cada uno conserva
+  /// el nombre y el contacto que ya tenía.
+  Future<void> _markSelectedPaid() async {
+    if (_selection.isEmpty) return;
+    final bloc = context.read<RaffleDetailsBloc>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final previous = await bloc.findTicketsByNumbers(_selection.numbers);
+    if (!mounted) return;
+    final reserved = previous.where((t) => t.status == 'reserved').toList();
+    if (reserved.isEmpty) return;
+
+    bloc.add(EditTickets(ticketIds: _idsOf(reserved), status: 'sold'));
+    _selection.exit();
+
+    final n = reserved.length;
+    final buyer = reserved.first;
+    _showUndo(
+      messenger,
+      '$n ${_plural(n, 'número marcado como pagado', 'números marcados como pagados')}',
+      reserved,
+      sendTicketTo: (
+        name: buyer.buyerName ?? '',
+        contact: buyer.buyerContact ?? '',
+      ),
+    );
+  }
+
+  /// «Enviar boleto» con lo seleccionado: un solo boleto con esos números.
+  Future<void> _sendSelectedTicket() async {
+    final current = raffle;
+    if (current == null || _selection.isEmpty) return;
+    final tickets = await context
+        .read<RaffleDetailsBloc>()
+        .findTicketsByNumbers(_selection.numbers);
+    if (!mounted || tickets.isEmpty) return;
+    await showBuyerTicketDialog(context, raffle: current, tickets: tickets);
+  }
+
+  /// El boleto con todos los números de esa persona, también los que ya
+  /// tenía antes de esta venta.
+  Future<void> _sendTicketOf(String name, String contact) async {
+    final current = raffle;
+    if (current == null) return;
+    final tickets = await context
+        .read<RaffleDetailsBloc>()
+        .findTicketsOfBuyer(buyerName: name, buyerContact: contact);
+    if (!mounted || tickets.isEmpty) return;
+    await showBuyerTicketDialog(context, raffle: current, tickets: tickets);
+  }
+
+  /// Aviso de lo que se hizo, con «Deshacer» y, si hay comprador, «Enviar
+  /// boleto» en el mismo aviso.
+  void _showUndo(
+    ScaffoldMessengerState messenger,
+    String message,
+    List<Ticket> previous, {
+    ({String name, String contact})? sendTicketTo,
+  }) {
+    final bloc = context.read<RaffleDetailsBloc>();
+    // Con TalkBack el aviso no se cierra solo: ocho segundos no alcanzan
+    // para llegar hasta «Deshacer» deslizando.
+    final persist = MediaQuery.accessibleNavigationOf(context);
+
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 8),
+      persist: persist,
+      showCloseIcon: persist,
+      content: Row(
+        children: [
+          Expanded(child: Text(message)),
+          if (sendTicketTo != null)
+            TextButton(
+              onPressed: () {
+                messenger.hideCurrentSnackBar();
+                _sendTicketOf(sendTicketTo.name, sendTicketTo.contact);
+              },
+              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+              child: const Text('Enviar boleto'),
+            ),
+        ],
+      ),
+      action: SnackBarAction(
+        label: 'Deshacer',
+        textColor: AppColors.primary,
+        onPressed: () {
+          bloc.add(RestoreTickets(previous));
+          messenger.showSnackBar(
+            const SnackBar(content: Text('Cambio deshecho')),
+          );
+        },
+      ),
+    ));
+  }
+
+  Future<bool?> _confirm({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    bool destructive = false,
+  }) {
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(message)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            // Rojo oscuro con blanco (5,6:1) para lo que borra datos; verde
+            // con negro para lo demás, como el resto de la app.
+            style: destructive
+                ? ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red.shade700,
+                    foregroundColor: AppColors.text,
+                  )
+                : ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonGreenBackground,
+                    foregroundColor: AppColors.buttonGreenForeground,
+                    side: const BorderSide(color: AppColors.buttonGreenBorder),
+                  ),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// La barra de arriba en modo selección: cuántos hay y una X para salir.
+  Widget _buildSelectionAppBar() {
+    return Material(
+      color: AppColors.backgroundCard,
+      elevation: 4,
+      child: SafeArea(
+        bottom: false,
+        child: Container(
+          height: kToolbarHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: 'Salir de la selección',
+                color: AppColors.text,
+                onPressed: _selection.exit,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    selectionTitle(_selection.count),
+                    style: const TextStyle(
+                      color: AppColors.text,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -119,23 +422,39 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     );
   }
 
-  /// La lista de compradores solo necesita los boletos que tienen comprador.
+  /// La lista de compradores abre con los boletos que tienen comprador; los
+  /// disponibles se piden solo si se elige ese filtro.
   Future<void> _openBuyersList(Raffle current) async {
     final navigator = Navigator.of(context);
-    final tickets =
-        await context.read<RaffleDetailsBloc>().loadTicketsWithBuyers();
+    final bloc = context.read<RaffleDetailsBloc>();
+    final tickets = await bloc.loadTicketsWithBuyers();
     if (!mounted) return;
 
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => BuyersListPage(raffle: current, tickets: tickets),
+        builder: (_) => BuyersListPage(
+          raffle: current,
+          tickets: tickets,
+          loadAllTickets: bloc.loadAllTickets,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // Atrás sale primero del modo selección, como en la galería del teléfono,
+    // en vez de cerrar la rifa con lo seleccionado.
+    return ListenableBuilder(
+      listenable: _selection,
+      builder: (context, page) => PopScope(
+        canPop: !_selection.active,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _selection.exit();
+        },
+        child: page!,
+      ),
+      child: Scaffold(
       extendBodyBehindAppBar: true,
       body: BlocBuilder<RaffleDetailsBloc, RaffleDetailsState>(
         builder: (context, state) {
@@ -203,6 +522,44 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                       ],
                                     ),
                                   ),
+                                  if (raffle!.hasPrize) ...[
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.card_giftcard,
+                                          color: AppColors.text,
+                                          size: 18,
+                                          shadows: [
+                                            Shadow(
+                                              offset: const Offset(0, 1),
+                                              blurRadius: 3,
+                                              color: AppColors.blackWithOpacity(0.5),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Premio: ${raffle!.prize!.trim()}',
+                                            style: TextStyle(
+                                              color: AppColors.text,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                              shadows: [
+                                                Shadow(
+                                                  offset: const Offset(0, 1),
+                                                  blurRadius: 3,
+                                                  color: AppColors.blackWithOpacity(0.5),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                   // Mostrar número ganador si existe
                                   if (raffle!.hasWinner) ...[
                                     const SizedBox(height: 8),
@@ -263,6 +620,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                               raffle: raffle!,
                               onTap: _openTicketInfoModal,
                               showRandomButton: raffle!.status == 'active',
+                              selection: _selection,
                               onPageChanged: (page) {
                                 currentPage = page;
                                 context
@@ -270,7 +628,17 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     .add(LoadTicketPage(page));
                               },
                             ),
-                            const SizedBox(height: 60)
+                            // Con la barra de selección o el botón rojo de
+                            // «Eliminar Rifa» abajo hace falta más aire para
+                            // que no tapen la última fila ni la paginación.
+                            ListenableBuilder(
+                              listenable: _selection,
+                              builder: (context, _) => SizedBox(
+                                height: _selection.active
+                                    ? 220
+                                    : (raffle!.status == 'expired' ? 130 : 60),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -282,7 +650,14 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: ValueListenableBuilder<double>(
+                  // En modo selección la barra de arriba pasa a ser «3
+                  // seleccionados» con una X para salir.
+                  child: ListenableBuilder(
+                    listenable: _selection,
+                    builder: (context, normalBar) => _selection.active
+                        ? _buildSelectionAppBar()
+                        : normalBar!,
+                    child: ValueListenableBuilder<double>(
                     valueListenable: _scrollOffset,
                     builder: (context, offset, child) {
                       final double opacity = (offset / 150).clamp(0.0, 1.0);
@@ -311,6 +686,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                               children: [
                                 IconButton(
                                   icon: const Icon(Icons.arrow_back),
+                                  tooltip: 'Volver',
                                   color: AppColors.text,
                                   onPressed: () => Navigator.of(context).pop(),
                                 ),
@@ -336,11 +712,13 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     if (raffle?.status != 'expired') ...[
                                       IconButton(
                                         icon: const Icon(Icons.share),
+                                        tooltip: 'Compartir rifa',
                                         color: AppColors.text,
                                         onPressed: _openShareModal,
                                       ),
                                       IconButton(
                                         icon: const Icon(Icons.edit),
+                                        tooltip: 'Editar rifa',
                                         color: AppColors.text,
                                         onPressed: () async {
                                           // Los blocs se resuelven antes de
@@ -371,6 +749,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     ],
                                     IconButton(
                                       icon: const Icon(Icons.sync_alt),
+                                      tooltip: 'Cambiar estado de la rifa',
                                       color: AppColors.text,
                                       onPressed: () => setState(
                                           () => showStatusModal = true),
@@ -383,6 +762,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                         ),
                       );
                     },
+                  ),
                   ),
                 ),
                 if (raffle!.status == 'expired')
@@ -403,6 +783,25 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                       ),
                     ),
                   ),
+                // Una sola barra fija abajo con lo seleccionado y sus acciones.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ListenableBuilder(
+                    listenable: _selection,
+                    builder: (context, _) => _selection.active
+                        ? SelectionBar(
+                            raffle: raffle!,
+                            tickets: _selection.tickets,
+                            onAssign: _assignSelected,
+                            onRelease: _releaseSelected,
+                            onMarkPaid: _markSelectedPaid,
+                            onSendTicket: _sendSelectedTicket,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
                 if (showStatusModal)
                   StatusModal(
                     currentStatus: raffle!.status,
@@ -464,6 +863,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
             ),
           );
         },
+      ),
       ),
     );
   }

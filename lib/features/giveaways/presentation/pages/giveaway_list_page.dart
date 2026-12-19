@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../promo/castevo_banner.dart';
+import '../../../promo/promo_links.dart';
 import '../../domain/entities/giveaway.dart';
 import '../../domain/use_cases/participant_usecases.dart';
 import '../bloc/giveaway_bloc.dart';
@@ -9,7 +11,11 @@ import '../widgets/giveaway_card.dart';
 import 'giveaway_details_page.dart';
 
 class GiveawaysListPage extends StatefulWidget {
-  const GiveawaysListPage({super.key});
+  const GiveawaysListPage({super.key, this.openPromoUrl});
+
+  /// Cómo abre el banner de Castevo su enlace. Por defecto, en el navegador;
+  /// las pruebas ponen uno falso.
+  final UrlOpener? openPromoUrl;
 
   @override
   State<GiveawaysListPage> createState() => _GiveawaysListPageState();
@@ -62,48 +68,64 @@ class _GiveawaysListPageState extends State<GiveawaysListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: BlocBuilder<GiveawayBloc, GiveawayState>(
-        builder: (context, state) {
-          if (state is GiveawayLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is GiveawayLoaded) {
-            if (state.giveaways.isEmpty) {
-              return const Center(child: Text('No hay sorteos todavía.'));
-            }
-
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: state.giveaways.length,
-              itemBuilder: (context, index) {
-                final giveaway = state.giveaways[index];
-                return GiveawayCard(
-                  giveaway: giveaway,
-                  onDelete: () => _confirmDelete(giveaway),
-                  onTap: () {
-                    // Un `ParticipantBloc` por sorteo abierto. Con uno solo
-                    // global, entrar en otro sorteo mostraba los participantes
-                    // del anterior hasta que respondía la consulta.
-                    final useCases = context.read<ParticipantUseCases>();
-
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BlocProvider(
-                          create: (_) => ParticipantBloc(useCases),
-                          child: GiveawayDetailsPage(giveaway: giveaway),
-                        ),
-                      ),
+      body: Column(
+        children: [
+          // Publicidad de Castevo: fija arriba, fuera de la lista, que se
+          // desplaza debajo. Sale aunque no haya sorteos.
+          CastevoBanner(
+            placement: CastevoPlacement.giveaways,
+            openUrl: widget.openPromoUrl,
+            margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          ),
+          Expanded(
+            child: BlocBuilder<GiveawayBloc, GiveawayState>(
+              builder: (context, state) {
+                if (state is GiveawayLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (state is GiveawayLoaded) {
+                  if (state.giveaways.isEmpty) {
+                    return const Center(
+                      child: Text('No hay sorteos todavía.'),
                     );
-                  },
-                );
-              },
-            );
-          } else if (state is GiveawayError) {
-            return Center(child: Text(state.message));
-          }
+                  }
 
-          return const SizedBox();
-        },
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: state.giveaways.length,
+                    itemBuilder: (context, index) {
+                      final giveaway = state.giveaways[index];
+                      return GiveawayCard(
+                        giveaway: giveaway,
+                        onDelete: () => _confirmDelete(giveaway),
+                        onTap: () {
+                          // Un `ParticipantBloc` por sorteo abierto. Con uno
+                          // solo global, entrar en otro sorteo mostraba los
+                          // participantes del anterior hasta que respondía la
+                          // consulta.
+                          final useCases = context.read<ParticipantUseCases>();
+
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => BlocProvider(
+                                create: (_) => ParticipantBloc(useCases),
+                                child: GiveawayDetailsPage(giveaway: giveaway),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  );
+                } else if (state is GiveawayError) {
+                  return Center(child: Text(state.message));
+                }
+
+                return const SizedBox();
+              },
+            ),
+          ),
+        ],
       ),
       floatingActionButton: const CreateGiveawayButton(),
     );

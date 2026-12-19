@@ -2,6 +2,7 @@ import 'package:raffle/core/pagination/paged.dart';
 import 'package:raffle/features/raffles/data/datasources/raffle_local_datasource.dart';
 import 'package:raffle/features/raffles/data/models/raffle_model.dart';
 import 'package:raffle/features/raffles/data/models/ticket_model.dart';
+import 'package:raffle/features/raffles/domain/buyer_identity.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle_details.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle_summary.dart';
@@ -86,6 +87,8 @@ class RaffleRepositoryImpl implements RaffleRepository {
         sold: row['sold_count'] as int,
         reserved: row['reserved_count'] as int,
         available: row['available_count'] as int,
+        soldMinor: row['sold_minor'] as int,
+        reservedMinor: row['reserved_minor'] as int,
       ),
     );
   }
@@ -163,6 +166,60 @@ class RaffleRepositoryImpl implements RaffleRepository {
   }
 
   @override
+  Future<Ticket?> getTicketByNumber(int raffleId, int number) async {
+    final row =
+        await raffleLocalDatasource.getTicketByNumber(raffleId, number);
+    return row == null ? null : TicketModel.fromMap(row).toEntity();
+  }
+
+  @override
+  Future<List<Ticket>> getTicketsByNumbers(
+      int raffleId, List<int> numbers) async {
+    final rows =
+        await raffleLocalDatasource.getTicketsByNumbers(raffleId, numbers);
+    return rows.map((row) => TicketModel.fromMap(row).toEntity()).toList();
+  }
+
+  /// Se filtra en Dart y no en SQL: comparar sin tildes ni mayúsculas y
+  /// quedarse solo con las cifras del teléfono no se puede expresar bien en
+  /// SQLite, y los boletos con comprador ya son una consulta acotada.
+  @override
+  Future<List<Ticket>> getTicketsByBuyer(
+    int raffleId, {
+    String? buyerName,
+    String? buyerContact,
+  }) async {
+    final key = buyerKey(name: buyerName, contact: buyerContact);
+    if (key == null) return const [];
+    final tickets = await getTicketsWithBuyers(raffleId);
+    return tickets.where((t) => buyerKeyOf(t) == key).toList();
+  }
+
+  @override
+  Future<void> updateTickets(
+    int raffleId,
+    List<int> ticketIds, {
+    required String status,
+    String? buyerName,
+    String? buyerContact,
+  }) {
+    return raffleLocalDatasource.updateTickets(
+      raffleId: raffleId,
+      ticketIds: ticketIds,
+      status: status,
+      buyerName: buyerName,
+      buyerContact: buyerContact,
+    );
+  }
+
+  @override
+  Future<void> restoreTickets(List<Ticket> tickets) {
+    return raffleLocalDatasource.restoreTickets(
+      tickets.map(TicketModel.fromEntity).toList(),
+    );
+  }
+
+  @override
   Future<void> updateTicket(Ticket ticket) async {
     final id = ticket.id;
     if (id == null) return;
@@ -176,7 +233,10 @@ class RaffleRepositoryImpl implements RaffleRepository {
   }
 
   @override
-  Future<void> updateRaffle(Raffle raffle) async {
+  Future<void> updateRaffle(
+    Raffle raffle, {
+    bool repriceCommittedTickets = false,
+  }) async {
     final raffleId = raffle.id;
     if (raffleId == null) {
       throw ArgumentError('No se puede actualizar una rifa sin id');
@@ -189,6 +249,18 @@ class RaffleRepositoryImpl implements RaffleRepository {
       priceMinor: raffle.priceMinor,
       date: raffle.date,
       imagePath: raffle.imagePath,
+      prize: raffle.prize,
+      repriceCommittedTickets: repriceCommittedTickets,
+    );
+  }
+
+  @override
+  Future<CommittedPrices> getCommittedPrices(int raffleId) async {
+    final row = await raffleLocalDatasource.getCommittedPrices(raffleId);
+    return CommittedPrices(
+      count: row['total'] ?? 0,
+      minPriceMinor: row['min_price'],
+      maxPriceMinor: row['max_price'],
     );
   }
 

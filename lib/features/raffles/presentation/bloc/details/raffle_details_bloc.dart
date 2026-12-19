@@ -1,6 +1,7 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../domain/buyer_identity.dart';
 import '../../../domain/entities/ticket.dart';
 import '../../../domain/repositories/raffle_repository.dart';
 import 'raffle_details_event.dart';
@@ -24,6 +25,8 @@ class RaffleDetailsBloc extends Bloc<RaffleDetailsEvent, RaffleDetailsState> {
     on<LoadTicketPage>(_onLoadTicketPage, transformer: restartable());
 
     on<EditTicket>(_onEditTicket);
+    on<EditTickets>(_onEditTickets);
+    on<RestoreTickets>(_onRestoreTickets);
     on<ChangeRaffleStatus>(_onChangeStatus);
     on<SetWinningNumber>(_onSetWinningNumber);
     on<ResetDraw>(_onResetDraw);
@@ -93,9 +96,66 @@ class RaffleDetailsBloc extends Bloc<RaffleDetailsEvent, RaffleDetailsState> {
     return repository.getTicketsWithBuyers(raffleId);
   }
 
+  /// Un boleto por su número, para abrirlo sin recorrer la cuadrícula.
+  Future<Ticket?> findTicketByNumber(int number) async {
+    final raffleId = _raffleId;
+    if (raffleId == null) return null;
+    return repository.getTicketByNumber(raffleId, number);
+  }
+
+  /// Varios boletos por su número, estén en la página que estén. Los que no
+  /// existen en la rifa no vienen.
+  Future<List<Ticket>> findTicketsByNumbers(List<int> numbers) async {
+    final raffleId = _raffleId;
+    if (raffleId == null || numbers.isEmpty) return const [];
+    return repository.getTicketsByNumbers(raffleId, numbers);
+  }
+
+  /// Todos los boletos de la persona que tiene este nombre y contacto.
+  Future<List<Ticket>> findTicketsOfBuyer({
+    String? buyerName,
+    String? buyerContact,
+  }) async {
+    final raffleId = _raffleId;
+    if (raffleId == null) return const [];
+    return repository.getTicketsByBuyer(
+      raffleId,
+      buyerName: buyerName,
+      buyerContact: buyerContact,
+    );
+  }
+
+  /// Los compradores que ya tiene la rifa, para sugerirlos al escribir un
+  /// nombre y no terminar con «Pedro» y «pedro » como dos personas.
+  Future<List<BuyerGroup>> loadKnownBuyers() async {
+    final raffleId = _raffleId;
+    if (raffleId == null) return const [];
+    return groupBuyers(await repository.getTicketsWithBuyers(raffleId));
+  }
+
   Future<void> _onEditTicket(
       EditTicket event, Emitter<RaffleDetailsState> emit) async {
     await _mutate(emit, () => repository.updateTicket(event.ticket));
+  }
+
+  Future<void> _onEditTickets(
+      EditTickets event, Emitter<RaffleDetailsState> emit) async {
+    final raffleId = _raffleId;
+    await _mutate(
+      emit,
+      () => repository.updateTickets(
+        raffleId!,
+        event.ticketIds,
+        status: event.status,
+        buyerName: event.buyerName,
+        buyerContact: event.buyerContact,
+      ),
+    );
+  }
+
+  Future<void> _onRestoreTickets(
+      RestoreTickets event, Emitter<RaffleDetailsState> emit) async {
+    await _mutate(emit, () => repository.restoreTickets(event.tickets));
   }
 
   Future<void> _onChangeStatus(

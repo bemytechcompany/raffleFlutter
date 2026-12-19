@@ -11,12 +11,21 @@ import 'package:raffle/features/raffles/presentation/pages/raffle_create_page.da
 import 'package:raffle/features/raffles/presentation/pages/raffle_details_page.dart';
 import 'package:raffle/features/raffles/presentation/pages/raffle_edit_page.dart';
 import 'package:raffle/core/pagination/paged.dart';
+import 'package:raffle/features/alerts/presentation/alert_navigator.dart';
+import 'package:raffle/features/alerts/presentation/alerts_cubit.dart';
+import 'package:raffle/features/alerts/presentation/widgets/alert_indicators.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle_summary.dart';
+import 'package:raffle/features/promo/castevo_banner.dart';
+import 'package:raffle/features/promo/promo_links.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
 class RaffleListPage extends StatefulWidget {
-  const RaffleListPage({super.key});
+  const RaffleListPage({super.key, this.openPromoUrl});
+
+  /// Cómo abre el banner de Castevo su enlace. Por defecto, en el navegador;
+  /// las pruebas ponen uno falso.
+  final UrlOpener? openPromoUrl;
 
   @override
   State<RaffleListPage> createState() => _RaffleListPageState();
@@ -161,6 +170,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                       onPressed:
                           page > 0 ? () => _onPageChanged(0, totalPages) : null,
                       icon: const Icon(Icons.first_page),
+                      tooltip: 'Primera página',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
                         minWidth: 40,
@@ -172,6 +182,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                         ? () => _onPageChanged(page - 1, totalPages)
                         : null,
                     icon: const Icon(Icons.chevron_left),
+                    tooltip: 'Página anterior',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 40,
@@ -217,6 +228,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                         ? () => _onPageChanged(page + 1, totalPages)
                         : null,
                     icon: const Icon(Icons.chevron_right),
+                    tooltip: 'Página siguiente',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 40,
@@ -229,6 +241,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                           ? () => _onPageChanged(totalPages - 1, totalPages)
                           : null,
                       icon: const Icon(Icons.last_page),
+                      tooltip: 'Última página',
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
                         minWidth: 40,
@@ -272,6 +285,24 @@ class _RaffleListPageState extends State<RaffleListPage> {
         children: [
           // Barra de búsqueda y filtros
           _buildSearchAndFilters(),
+
+          // Publicidad de Castevo: fija fuera de la lista, que se desplaza
+          // debajo. Sale aunque no haya rifas.
+          CastevoBanner(
+            placement: CastevoPlacement.raffles,
+            openUrl: widget.openPromoUrl,
+          ),
+
+          // Rifas vencidas que siguen sin ganador, desde los mismos avisos
+          // que la campana.
+          BlocBuilder<AlertsCubit, AlertsState>(
+            buildWhen: (previous, current) =>
+                previous.overdueCount != current.overdueCount,
+            builder: (context, alerts) => OverdueBanner(
+              count: alerts.overdueCount,
+              onView: context.read<AlertNavigator>().openAlertsCenter,
+            ),
+          ),
 
           // Lista de rifas
           Expanded(
@@ -428,12 +459,41 @@ class _RaffleListPageState extends State<RaffleListPage> {
                                                           FontWeight.bold,
                                                       fontSize: 16),
                                                 ),
+                                                // «Sorteo hoy», «Vencida sin
+                                                // ganador»… con texto, no
+                                                // solo color.
+                                                BlocBuilder<AlertsCubit,
+                                                    AlertsState>(
+                                                  builder: (context, alerts) {
+                                                    final mine =
+                                                        alerts.alertsForRaffle(
+                                                            raffle.id!);
+                                                    if (mine.isEmpty) {
+                                                      return const SizedBox
+                                                          .shrink();
+                                                    }
+                                                    return Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                              top: 6),
+                                                      child: RaffleAlertChips(
+                                                          alerts: mine),
+                                                    );
+                                                  },
+                                                ),
                                                 const SizedBox(height: 4),
                                                 Text(
                                                   raffle.gameType == 'lottery'
                                                       ? 'Lotería: ${raffle.lotteryNumber}'
                                                       : 'Sorteo en la app',
                                                 ),
+                                                if (raffle.hasPrize)
+                                                  Text(
+                                                    'Premio: ${raffle.prize!.trim()}',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
                                                 const SizedBox(height: 6),
                                                 ClipRRect(
                                                   borderRadius:
@@ -465,6 +525,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
                                       right: 8,
                                       child: PopupMenuButton<String>(
                                         icon: const Icon(Icons.more_vert),
+                                        tooltip: 'Opciones de la rifa',
                                         onSelected: (value) async {
                                           switch (value) {
                                             case 'edit':
@@ -590,6 +651,7 @@ class _RaffleListPageState extends State<RaffleListPage> {
         // montado a la vez. Sin un tag propio compartirían el Hero por defecto
         // y la animación de navegación reventaría con una assertion.
         heroTag: 'raffles-fab',
+        tooltip: 'Crear rifa',
         foregroundColor: AppColors.buttonGreenForeground,
         backgroundColor: AppColors.buttonGreenBackground,
         onPressed: () async {

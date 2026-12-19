@@ -19,6 +19,7 @@ class RaffleModel extends Raffle {
     required super.gameType,
     required super.digitCount,
     super.winningNumber,
+    super.prize,
     super.deletedAt,
   });
 
@@ -37,8 +38,16 @@ class RaffleModel extends Raffle {
       gameType: map['game_type'] as String,
       digitCount: map['digit_count'] as int,
       winningNumber: map['winning_number'] as String?,
+      prize: map['prize'] as String?,
       deletedAt: parseDbDateOrNull(map['deleted_at']),
     );
+  }
+
+  /// Un premio vacío o con solo espacios se guarda como `NULL`, para que
+  /// «sin premio» tenga una sola forma en la base.
+  static String? prizeColumn(String? prize) {
+    final value = prize?.trim();
+    return value == null || value.isEmpty ? null : value;
   }
 
   factory RaffleModel.fromEntity(Raffle raffle) {
@@ -57,6 +66,7 @@ class RaffleModel extends Raffle {
       gameType: raffle.gameType,
       digitCount: raffle.digitCount,
       winningNumber: raffle.winningNumber,
+      prize: raffle.prize,
       deletedAt: raffle.deletedAt,
     );
   }
@@ -73,6 +83,7 @@ class RaffleModel extends Raffle {
       'digit_count': digitCount,
       'winning_number': winningNumber,
       'image_path': imagePath,
+      'prize': prizeColumn(prize),
       'draw_date': date.toDbString(),
       'created_at': createdAt.toDbString(),
       'updated_at': updatedAt.toDbString(),
@@ -96,6 +107,7 @@ class RaffleModel extends Raffle {
       gameType: gameType,
       digitCount: digitCount,
       winningNumber: winningNumber,
+      prize: prize,
       deletedAt: deletedAt,
     );
   }

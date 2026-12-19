@@ -38,6 +38,39 @@ class EditTicket extends RaffleDetailsEvent {
   List<Object?> get props => [ticket];
 }
 
+/// Cambia varios boletos a la vez: asignarlos a un comprador, liberarlos o
+/// marcarlos como pagados. Se guardan todos o ninguno.
+class EditTickets extends RaffleDetailsEvent {
+  final List<int> ticketIds;
+  final String status;
+
+  /// Con un estado distinto de `available`, `null` conserva el comprador que
+  /// ya tenía cada boleto («Marcar pagados»).
+  final String? buyerName;
+  final String? buyerContact;
+
+  const EditTickets({
+    required this.ticketIds,
+    required this.status,
+    this.buyerName,
+    this.buyerContact,
+  });
+
+  @override
+  List<Object?> get props => [ticketIds, status, buyerName, buyerContact];
+}
+
+/// Deshace un [EditTickets]: deja los boletos exactamente como estaban,
+/// incluida la fecha en que se reservaron.
+class RestoreTickets extends RaffleDetailsEvent {
+  final List<Ticket> tickets;
+
+  const RestoreTickets(this.tickets);
+
+  @override
+  List<Object?> get props => [tickets];
+}
+
 class ChangeRaffleStatus extends RaffleDetailsEvent {
   final int raffleId;
   final String newStatus;

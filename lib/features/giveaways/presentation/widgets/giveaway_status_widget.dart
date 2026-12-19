@@ -45,6 +45,7 @@ class GiveawayStatusWidget extends StatelessWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
+                      tooltip: 'Cambiar estado del sorteo',
                       onSelected: (value) {
                         context.read<GiveawayBloc>().add(
                               UpdateGiveawayStatusEvent(

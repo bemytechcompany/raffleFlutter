@@ -17,12 +17,55 @@ typedef DatabaseProvider = Future<Database> Function();
 class AppSchema {
   AppSchema._();
 
-  static const int version = 1;
+  /// Historial:
+  /// 1. Esquema inicial con una sola base.
+  /// 2. `tickets.reserved_at`, para avisar de reservas que llevan días sin
+  ///    pagar.
+  /// 3. `tickets.price_minor`, el precio al que se vendió o apartó cada
+  ///    boleto: cambiar el precio de la rifa no puede cambiar lo ya cobrado.
+  /// 4. `raffles.prize`, lo que se rifa, para que el boleto y los mensajes
+  ///    que recibe el comprador lo digan.
+  static const int version = 4;
 
   /// sqflite no activa las claves foráneas por defecto: sin esto los
   /// `ON DELETE CASCADE` no harían nada.
   static Future<void> onConfigure(Database db) async {
     await db.execute('PRAGMA foreign_keys = ON');
+  }
+
+  /// Lleva una base existente a la versión actual, paso a paso, para que una
+  /// instalación que se salte versiones de la app pase por todos.
+  static Future<void> onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      // Las reservas que ya existían quedan en NULL: se sabe que están sin
+      // pagar, pero no desde cuándo. Inventarles una fecha haría saltar
+      // avisos de «más de 3 días» falsos el día de la actualización.
+      await db.execute('ALTER TABLE tickets ADD COLUMN reserved_at TEXT');
+    }
+    if (oldVersion < 3) {
+      await db.execute(
+        'ALTER TABLE tickets ADD COLUMN price_minor INTEGER '
+        'CHECK (price_minor >= 0)',
+      );
+      // El precio real de cada venta anterior no se guardó. El actual de la
+      // rifa es justo lo que la app ya mostraba como cobrado, así que el día
+      // de la actualización ninguna cifra cambia.
+      await db.execute('''
+        UPDATE tickets
+        SET price_minor = (
+          SELECT r.price_minor FROM raffles r WHERE r.id = tickets.raffle_id
+        )
+        WHERE status IN ('sold', 'reserved')
+      ''');
+    }
+    if (oldVersion < 4) {
+      // Las rifas anteriores quedan sin premio y se ven igual que antes.
+      await db.execute('ALTER TABLE raffles ADD COLUMN prize TEXT');
+    }
   }
 
   static Future<void> onCreate(Database db, int version) async {
@@ -44,6 +87,8 @@ class AppSchema {
         digit_count    INTEGER NOT NULL CHECK (digit_count BETWEEN 1 AND 6),
         winning_number TEXT,
         image_path     TEXT,
+        -- Lo que se rifa, en texto libre. NULL si no se indicó.
+        prize          TEXT,
         draw_date      TEXT    NOT NULL,
         created_at     TEXT    NOT NULL,
         updated_at     TEXT    NOT NULL,
@@ -61,6 +106,12 @@ class AppSchema {
                               CHECK (status IN ('available', 'reserved', 'sold')),
         buyer_name    TEXT,
         buyer_contact TEXT,
+        -- Cuándo pasó a 'reserved' (UTC ISO-8601). NULL en cualquier otro
+        -- estado, y en las reservas anteriores a la versión 2.
+        reserved_at   TEXT,
+        -- Precio al que se vendió o apartó, en unidades mínimas. NULL
+        -- mientras está disponible: entonces vale el precio de la rifa.
+        price_minor   INTEGER CHECK (price_minor >= 0),
         UNIQUE (raffle_id, number)
       )
     ''');
@@ -154,6 +205,7 @@ class AppDatabase {
       version: AppSchema.version,
       onConfigure: AppSchema.onConfigure,
       onCreate: AppSchema.onCreate,
+      onUpgrade: AppSchema.onUpgrade,
     );
   }
 

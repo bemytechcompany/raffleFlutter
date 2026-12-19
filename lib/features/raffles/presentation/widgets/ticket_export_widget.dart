@@ -11,17 +11,30 @@ import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:gal/gal.dart';
 
+import '../../../../core/share/share_origin.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/ticket.dart';
 import '../../domain/entities/raffle.dart';
+import '../share/buyer_tickets_message.dart';
 
 class TicketExportWidget extends StatefulWidget {
-  final Ticket ticket;
+  /// Los números del boleto. Con uno solo se dibuja el boleto de siempre.
+  final List<Ticket> tickets;
   final Raffle raffle;
 
-  const TicketExportWidget({
-    super.key, 
-    required this.ticket,
+  TicketExportWidget({
+    super.key,
+    required Ticket ticket,
+    required this.raffle,
+  }) : tickets = [ticket];
+
+  /// Un solo boleto con todos los números de un comprador.
+  ///
+  /// Quien compra cinco números recibía cinco imágenes; así recibe una, con
+  /// el estado de cada número y cuánto lleva pagado y cuánto debe.
+  const TicketExportWidget.forBuyer({
+    super.key,
+    required this.tickets,
     required this.raffle,
   });
 
@@ -35,6 +48,8 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
 
   Future<void> _exportTicket({required bool share}) async {
     if (isProcessing) return; // Prevenir múltiples ejecuciones
+    // Antes del primer await: en iPad la hoja de compartir lo necesita.
+    final shareOrigin = shareOriginOf(context);
     setState(() => isProcessing = true);
 
     try {
@@ -70,12 +85,16 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
           if (Platform.isIOS) {
             await Future.any([
               SharePlus.instance.share(ShareParams(
-                  files: [XFile(file.path)], text: '¡Gracias por participar!')),
+                  files: [XFile(file.path)],
+                  text: '¡Gracias por participar!',
+                  sharePositionOrigin: shareOrigin)),
               Future.delayed(const Duration(seconds: 10)), // Timeout de 10 segundos
             ]);
           } else {
             await SharePlus.instance.share(ShareParams(
-                  files: [XFile(file.path)], text: '¡Gracias por participar!'));
+                  files: [XFile(file.path)],
+                  text: '¡Gracias por participar!',
+                  sharePositionOrigin: shareOrigin));
           }
           
           if (kDebugMode) {
@@ -97,7 +116,9 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
           await Gal.putImageBytes(
             pngBytes,
             album: 'RaffleTickets',
-            name: 'boleta_${widget.ticket.number}_$stamp',
+            name: _isMultiple
+                ? 'boleta_${widget.tickets.length}_numeros_$stamp'
+                : 'boleta_${widget.tickets.first.number}_$stamp',
           );
           _showMessage('Imagen guardada en la galería');
         } else {
@@ -121,9 +142,24 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
     );
   }
 
+  bool get _isMultiple => widget.tickets.length > 1;
+
+  /// El boleto como texto: más liviano que la imagen y TalkBack lo lee.
+  Future<void> _shareAsText() async {
+    final shareOrigin = shareOriginOf(context);
+    try {
+      await SharePlus.instance.share(ShareParams(
+        text: buildBuyerTicketsMessage(widget.raffle, widget.tickets),
+        sharePositionOrigin: shareOrigin,
+      ));
+    } catch (e) {
+      _showMessage('No se pudo compartir el texto: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ticket = widget.ticket;
+    final ticket = widget.tickets.first;
     final raffle = widget.raffle;
     final dateFormat = DateFormat('dd/MM/yyyy');
 
@@ -131,7 +167,9 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
       children: [
         RepaintBoundary(
           key: repaintKey,
-          child: Container(
+          child: _isMultiple
+              ? _buildBuyerCard(dateFormat)
+              : Container(
             padding: const EdgeInsets.all(24),
             margin: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
@@ -153,6 +191,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                   ),
                 ),
                 const Divider(color: Colors.white24, height: 16),
+                _prizeBanner(raffle),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -178,7 +217,9 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            '#${ticket.number} ',
+                            // Con los ceros de la lotería: «#07», como sale
+                            // en el sorteo.
+                            '#${raffle.formatTicketNumber(ticket.number)} ',
                             style: const TextStyle(
                               color: Colors.tealAccent,
                               fontSize: 42,
@@ -207,7 +248,8 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                             style: const TextStyle(color: Colors.white54),
                           ),
                           Text(
-                            'Precio: ${Money.format(raffle.priceMinor)}',
+                            // El de su venta, no el actual de la rifa.
+                            'Precio: ${Money.format(raffle.priceOf(ticket))}',
                             style: const TextStyle(color: Colors.white54),
                           ),
                         ],
@@ -296,6 +338,253 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
             padding: EdgeInsets.symmetric(vertical: 5),
             child: Center(child: CircularProgressIndicator()),
           ),
+        if (_isMultiple && !isProcessing) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _shareAsText,
+              icon: const Icon(Icons.notes),
+              label: const Text('Enviar como texto'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                side: const BorderSide(color: AppColors.textSecondary),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// El boleto con todos los números de un comprador.
+  ///
+  /// Sin QR: el de un número promete poco y en Play ya hubo un rechazo por
+  /// anunciar «verificación rápida con QR»; con varios números, además, el
+  /// código crecería hasta no leerse en una captura de chat.
+  Widget _buildBuyerCard(DateFormat dateFormat) {
+    final raffle = widget.raffle;
+    final tickets = [...widget.tickets]
+      ..sort((a, b) => a.number.compareTo(b.number));
+    final totals = BuyerTicketTotals.of(raffle, tickets);
+    // Con muchos números se agrupan en tramos y la letra baja, para que la
+    // imagen siga cabiendo en una pantalla de chat.
+    final pills = buildNumberPills(
+      tickets,
+      raffle.formatTicketNumber,
+      compress: tickets.length > 24,
+    );
+    final pillFont = pills.length <= 12
+        ? 20.0
+        : pills.length <= 30
+            ? 16.0
+            : 13.0;
+    String firstNonEmpty(String? Function(Ticket) field) => tickets
+        .map((t) => (field(t) ?? '').trim())
+        .firstWhere((v) => v.isNotEmpty, orElse: () => '');
+    final buyer = firstNonEmpty((t) => t.buyerName);
+    final contact = firstNonEmpty((t) => t.buyerContact);
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      margin: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111111),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(
+            child: Text(
+              'TICKET DE RIFA',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const Divider(color: Colors.white24, height: 16),
+          _prizeBanner(raffle),
+          Text(
+            buyer.isEmpty ? '—' : buyer,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (contact.isNotEmpty)
+            Text(contact, style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 2),
+          Text(
+            raffle.gameType == 'lottery'
+                ? 'Lotería: ${raffle.lotteryNumber}'
+                : raffle.name,
+            style: const TextStyle(color: Colors.white54),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${totals.count} números',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [for (final pill in pills) _numberPill(pill, pillFont)],
+          ),
+          const SizedBox(height: 10),
+          // Leyenda: el estado va con una marca además del color.
+          const Wrap(
+            spacing: 16,
+            children: [
+              _LegendEntry(
+                icon: Icons.check_circle,
+                color: AppColors.statusSold,
+                label: 'Pagado',
+              ),
+              _LegendEntry(
+                icon: Icons.bookmark,
+                color: AppColors.statusReserved,
+                label: 'Reservado, pendiente de pago',
+              ),
+            ],
+          ),
+          const Divider(color: Colors.white24, height: 24),
+          _totalRow('Total', Money.format(totals.totalMinor), bold: true),
+          _totalRow(
+            'Pagado (${totals.paidCount})',
+            Money.format(totals.paidMinor),
+          ),
+          if (totals.reservedCount > 0)
+            _totalRow(
+              'Pendiente (${totals.reservedCount})',
+              Money.format(totals.pendingMinor),
+            ),
+          const SizedBox(height: 8),
+          // Con números a precios distintos no hay un precio por número que
+          // dar: los totales ya suman cada uno al suyo.
+          if (totals.unitPriceMinor != null)
+            Text(
+              'Precio por número: ${Money.format(totals.unitPriceMinor!)}',
+              style: const TextStyle(color: Colors.white54),
+            ),
+          Text(
+            'Fecha del sorteo: ${dateFormat.format(raffle.date)}',
+            style: const TextStyle(color: Colors.white54),
+          ),
+          const SizedBox(height: 12),
+          const Center(
+            child: Text(
+              '¡GRACIAS POR PARTICIPAR!',
+              style: TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Lo que se rifa, destacado bajo el título: es lo primero que quiere ver
+  /// quien recibe el boleto. Sin premio no ocupa lugar.
+  Widget _prizeBanner(Raffle raffle) {
+    if (!raffle.hasPrize) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.awardGold.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.awardGold.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.card_giftcard, color: AppColors.awardGold, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(
+                    text: 'Premio: ',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  TextSpan(
+                    text: raffle.prize!.trim(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Pagado: verde lleno con texto negro y ✓. Reservado: borde ámbar, texto
+  /// blanco y marcador. Así se distinguen también sin ver los colores.
+  Widget _numberPill(NumberPill pill, double fontSize) {
+    final foreground = pill.paid ? Colors.black : Colors.white;
+    return Semantics(
+      label: '${pill.label.replaceAll('–', ' a ')}, '
+          '${pill.paid ? 'pagado' : 'reservado'}',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: pill.paid ? AppColors.statusSold : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: pill.paid ? AppColors.statusSold : AppColors.statusReserved,
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              pill.paid ? Icons.check_circle : Icons.bookmark,
+              size: fontSize * 0.8,
+              color: pill.paid ? Colors.black : AppColors.statusReserved,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              pill.label,
+              style: TextStyle(
+                color: foreground,
+                fontSize: fontSize,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _totalRow(String label, String value, {bool bold = false}) {
+    final style = TextStyle(
+      color: Colors.white,
+      fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+    );
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: style)),
+        Text(value, style: style),
       ],
     );
   }
@@ -321,5 +610,30 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
       default:
         return 'Vendido';
     }
+  }
+}
+
+/// Una entrada de la leyenda del boleto con varios números.
+class _LegendEntry extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+
+  const _LegendEntry({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      ],
+    );
   }
 }

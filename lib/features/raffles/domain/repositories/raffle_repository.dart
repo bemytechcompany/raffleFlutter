@@ -4,6 +4,7 @@ import '../entities/raffle.dart';
 import '../entities/raffle_details.dart';
 import '../entities/raffle_summary.dart';
 import '../entities/ticket.dart';
+import '../entities/ticket_counts.dart';
 
 abstract class RaffleRepository {
   /// Página de rifas activas con sus contadores, filtradas en SQL.
@@ -49,8 +50,48 @@ abstract class RaffleRepository {
   /// la lista completa; el resto de pantallas debe paginar.
   Future<List<Ticket>> getAllTickets(int raffleId);
 
+  /// Un boleto por su número, o `null` si la rifa no lo tiene.
+  Future<Ticket?> getTicketByNumber(int raffleId, int number);
+
+  /// Los boletos de la rifa con esos números, ordenados por número. Los que no
+  /// existen en la rifa no aparecen.
+  Future<List<Ticket>> getTicketsByNumbers(int raffleId, List<int> numbers);
+
+  /// Todos los boletos de un comprador, agrupados como en `buyer_identity`:
+  /// por contacto si lo hay y si no por nombre.
+  Future<List<Ticket>> getTicketsByBuyer(
+    int raffleId, {
+    String? buyerName,
+    String? buyerContact,
+  });
+
   Future<void> updateTicket(Ticket ticket);
-  Future<void> updateRaffle(Raffle raffle);
+
+  /// Cambia varios boletos a la vez en una sola transacción, con las mismas
+  /// reglas de `reserved_at` y precio que [updateTicket].
+  ///
+  /// Si [status] no es `available`, un nombre o contacto `null` conserva el
+  /// que ya tenía cada boleto.
+  Future<void> updateTickets(
+    int raffleId,
+    List<int> ticketIds, {
+    required String status,
+    String? buyerName,
+    String? buyerContact,
+  });
+
+  /// Deja los boletos tal como estaban, incluidas la fecha de reserva y el
+  /// precio. Es el «Deshacer» de [updateTickets].
+  Future<void> restoreTickets(List<Ticket> tickets);
+
+  /// Guarda la rifa. Un precio nuevo solo vale para las ventas siguientes,
+  /// salvo que [repriceCommittedTickets] pase también a él los boletos ya
+  /// vendidos o apartados.
+  Future<void> updateRaffle(Raffle raffle, {bool repriceCommittedTickets});
+
+  /// Cuántos boletos están vendidos o apartados y a qué precios, para
+  /// preguntar antes de cambiar el de la rifa.
+  Future<CommittedPrices> getCommittedPrices(int raffleId);
   Future<void> updateRaffleStatus(int raffleId, String newStatus);
   Future<void> setWinningNumberAndFinishRaffle(
       int raffleId, String winningNumber);
