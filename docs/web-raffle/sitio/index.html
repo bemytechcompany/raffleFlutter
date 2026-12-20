@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raffle: organiza tus rifas desde el celular | BEMYTECH</title>
+<meta name="description" content="Crea tu rifa, aparta y vende números, envía el boleto con el premio por WhatsApp y lleva las cuentas. Gratis y sin registro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000; --card: #1e1e1e; --text: #fff; --muted: #a8a8a8;
+    --mint: #69f0ae; --gold: #ffc107; --purple: #673ab7; --amber: #ffd54f; --sold: #00e676;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.5 Roboto, system-ui, sans-serif; }
+  a { color: inherit; }
+  h1, h2 { font-family: Outfit, Roboto, sans-serif; margin: 0; letter-spacing: -0.02em; }
+  .wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+
+  /* Barra superior */
+  .top { position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.82); backdrop-filter: blur(10px); border-bottom: 1px solid #141414; }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 700 20px Outfit, sans-serif; text-decoration: none; }
+  .brand img { width: 32px; height: 32px; border-radius: 9px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 12px 22px; font-weight: 700; text-decoration: none; border: 0; cursor: pointer; }
+  .btn-mint { background: var(--mint); color: #000; }
+  .btn-dark { background: #151515; color: #fff; border: 1px solid #333; }
+  .store small { display: block; font-size: 11px; font-weight: 500; opacity: .8; line-height: 1.1; }
+  .store span { line-height: 1.1; }
+  .store svg { width: 22px; height: 22px; flex: none; }
+
+  /* Teléfono */
+  .phone { position: relative; width: 300px; aspect-ratio: 720 / 1606; border-radius: 42px; background: #0b0b0b; padding: 10px; border: 1px solid #2c2c2c;
+           box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 0 0 2px #151515; }
+  .phone video, .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 33px; display: block; background: #000; }
+  .phone.sm { width: 190px; border-radius: 30px; padding: 7px; }
+  .phone.sm img { border-radius: 24px; }
+
+  /* Hero */
+  .hero { position: relative; overflow: hidden; padding: 70px 0 90px; }
+  .hero::before { content: ""; position: absolute; inset: auto -10% -40% 30%; height: 700px;
+                  background: radial-gradient(closest-side, rgba(105,240,174,.18), transparent); pointer-events: none; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 40px; }
+  .hero h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; font-weight: 800; }
+  .hero h1 em { font-style: normal; color: var(--mint); }
+  .hero .tags { margin: 22px 0 30px; color: var(--muted); font-size: 19px; }
+  .stores { display: flex; flex-wrap: wrap; gap: 12px; }
+  .hero-media { position: relative; display: grid; place-items: center; min-height: 640px; }
+  .hero-media .phone { transform: rotate(-6deg); width: 310px; }
+  .chip { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 15px;
+          box-shadow: 0 12px 30px rgba(0,0,0,.5); animation: float 5s ease-in-out infinite; white-space: nowrap; }
+  .chip.gold { background: var(--gold); color: #000; top: 70px; left: 0; }
+  .chip.sold { background: #0c2a1a; color: var(--sold); border: 1px solid var(--sold); top: 46%; right: -6px; animation-delay: -1.5s; }
+  .chip.res { background: #2d2508; color: var(--amber); border: 1px solid var(--amber); bottom: 80px; left: 20px; animation-delay: -3s; }
+  @keyframes float { 50% { transform: translateY(-10px); } }
+
+  /* Demos */
+  .demo { position: relative; padding: 90px 0; overflow: hidden; }
+  .demo .wrap { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 60px; }
+  .demo.flip .media { order: 2; }
+  .demo .media { position: relative; display: grid; place-items: center; }
+  .demo .media::before { content: ""; position: absolute; width: 560px; height: 560px; border-radius: 50%; filter: blur(30px); opacity: .45;
+                         background: radial-gradient(closest-side, var(--glow), transparent); }
+  .num { font: 800 64px/1 Outfit, sans-serif; color: var(--glow); }
+  .demo h2 { font-size: clamp(34px, 4.2vw, 54px); line-height: 1.05; margin-top: 10px; max-width: 12ch; }
+  .demo p { color: var(--muted); font-size: 19px; margin: 16px 0 0; max-width: 30ch; }
+  .g-mint { --glow: var(--mint); } .g-gold { --glow: var(--gold); } .g-purple { --glow: #9b6bff; }
+
+  /* Galería */
+  .gallery { padding: 40px 0 90px; border-top: 1px solid #111; }
+  .rail { display: flex; gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px 20px 24px; justify-content: safe center; }
+  .rail::-webkit-scrollbar { height: 8px; } .rail::-webkit-scrollbar-thumb { background: #333; border-radius: 9px; }
+  .rail .phone { scroll-snap-align: center; flex: none; }
+
+  /* Tutoriales */
+  .tuts { padding: 80px 0; text-align: center; }
+  .tuts h2 { font-size: clamp(34px, 4vw, 52px); }
+  .tut-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 40px; }
+  .tut { text-decoration: none; display: block; text-align: left; }
+  .thumb { position: relative; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: var(--card); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  .tut:hover .thumb img { transform: scale(1.05); }
+  .thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(0,0,0,.7)); }
+  .play { position: absolute; z-index: 1; inset: 0; margin: auto; width: 54px; height: 54px; border-radius: 50%; background: var(--mint); display: grid; place-items: center; }
+  .play svg { width: 22px; height: 22px; margin-left: 3px; }
+  .tut span { display: block; margin-top: 10px; font-weight: 700; font-size: 15px; }
+  .more { display: inline-block; margin-top: 34px; color: var(--mint); font-weight: 700; text-decoration: none; }
+
+  /* Llamado final */
+  .cta { padding: 120px 0 90px; }
+  .cta-card { position: relative; background: var(--mint); color: #000; border-radius: 32px; padding: 60px 56px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; }
+  .cta-card h2 { font-size: clamp(40px, 5vw, 66px); line-height: 1; }
+  .cta-card .stores { margin-top: 26px; }
+  .cta-card .btn-dark { background: #000; border-color: #000; }
+  .cta-card .phone { width: 230px; margin-top: -170px; transform: rotate(5deg); }
+
+  footer { border-top: 1px solid #151515; padding: 34px 0 60px; color: var(--muted); font-size: 15px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: center; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
+  footer a { text-decoration: none; } footer a:hover { color: #fff; }
+  .wa { color: var(--mint); font-weight: 700; }
+
+  .sticky-dl { display: none; }
+
+  @media (max-width: 900px) {
+    body { font-size: 16px; }
+    .hero { padding: 36px 0 30px; }
+    .hero .wrap, .demo .wrap { grid-template-columns: 1fr; text-align: center; gap: 26px; }
+    .stores { justify-content: center; }
+    .hero-media { min-height: 540px; }
+    .hero-media .phone { width: 250px; }
+    .chip { font-size: 13px; padding: 8px 12px; }
+    .chip.gold { top: 30px; left: 4%; } .chip.sold { right: 2%; } .chip.res { left: 6%; bottom: 40px; }
+    .demo { padding: 50px 0; }
+    .demo.flip .media { order: 0; }
+    .demo h2, .demo p { margin-inline: auto; }
+    .demo .phone { width: 250px; }
+    .rail { justify-content: flex-start; }
+    .tut-grid { grid-template-columns: repeat(6, 160px); overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x mandatory; }
+    .tut { scroll-snap-align: start; }
+    .cta { padding-top: 140px; }
+    .cta-card { grid-template-columns: 1fr; text-align: center; padding: 40px 24px; }
+    .cta-card .phone { margin: -150px auto 0; order: -1; width: 190px; }
+    .top .btn { display: none; }
+    .sticky-dl { display: flex; position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 30; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+    footer { padding-bottom: 100px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .chip { animation: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="../capturas/00-icono-app.png" alt="">Raffle</a>
+    <a class="btn btn-mint" href="#descargar">Descargar gratis</a>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Tus rifas,<br><em>en tu celular</em></h1>
+        <p class="tags">Gratis · Sin registro · Sin internet</p>
+        <div class="stores">
+          <a class="btn btn-mint store" href="https://play.google.com/store/apps/details?id=raffle.com.raffle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5Z"/></svg>
+            <span><small>Disponible en</small>Google Play</span>
+          </a>
+          <a class="btn btn-dark store" href="https://apps.apple.com/app/id6807087675">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4Zm-2.4-7.1c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4Z"/></svg>
+            <span><small>Descárgala en el</small>App Store</span>
+          </a>
+        </div>
+      </div>
+      <div class="hero-media">
+        <div class="phone">
+          <video src="../media/hero-boleto.mp4" poster="../media/hero-boleto.jpg" autoplay muted loop playsinline preload="metadata"
+                 aria-label="Video: abrir una rifa y enviar el boleto con el premio a un comprador"></video>
+        </div>
+        <span class="chip gold" aria-hidden="true">🎁 Premio: Moto Yamaha FZ 2025</span>
+        <span class="chip sold" aria-hidden="true">✓ 12 · Vendido</span>
+        <span class="chip res" aria-hidden="true">● 45 · Apartado</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section class="demo g-mint">
+    <div class="wrap">
+      <div class="media">
+        <div class="phone">
+          <video src="../media/vender-varios.mp4" poster="../media/vender-varios.jpg" autoplay muted loop playsinline preload="metadata"
+                 aria-label="Video: elegir tres números y vendérselos a una compradora"></video>
+        </div>
+      </div>
+      <div>
+        <div class="num">01</div>
+        <h2>Vende varios números de una vez</h2>
+        <p>Tocas, eliges al comprador y listo.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="demo flip g-gold">
+    <div class="wrap">
+      <div class="media">
+        <div class="phone">
+          <img src="../capturas/04-boleto-del-comprador.png" alt="Boleto de Carlos Medina con el premio y sus números 12 y 81" loading="lazy">
+        </div>
+      </div>
+      <div>
+        <div class="num">02</div>
+        <h2>Envía el boleto con el premio</h2>
+        <p>Por WhatsApp, en imagen o en texto.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="demo g-purple">
+    <div class="wrap">
+      <div class="media">
+        <div class="phone">
+          <video src="../media/poster-plantillas.mp4" poster="../media/poster-plantillas.jpg" autoplay muted loop playsinline preload="metadata"
+                 aria-label="Video: cambiar la plantilla del póster de la rifa"></video>
+        </div>
+      </div>
+      <div>
+        <div class="num">03</div>
+        <h2>Cambia el póster en un toque</h2>
+        <p>Plantillas listas para tus estados y grupos.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Galería -->
+  <section class="gallery" aria-label="Pantallas de la app">
+    <div class="rail">
+      <div class="phone sm"><img src="../capturas/01-lista-de-rifas.png" alt="Lista de rifas" loading="lazy"></div>
+      <div class="phone sm"><img src="../capturas/02-detalle-y-resumen.png" alt="Detalle de la rifa con el resumen financiero" loading="lazy"></div>
+      <div class="phone sm"><img src="../capturas/03-cuadricula-de-numeros.png" alt="Cuadrícula de números vendidos y apartados" loading="lazy"></div>
+      <div class="phone sm"><img src="../capturas/05-poster-para-compartir.png" alt="Póster de números disponibles" loading="lazy"></div>
+      <div class="phone sm"><img src="../capturas/07-crear-rifa-con-premio.png" alt="Crear una rifa con su premio" loading="lazy"></div>
+      <div class="phone sm"><img src="../capturas/06-ayuda-y-tutoriales.png" alt="Ayuda y tutoriales en video" loading="lazy"></div>
+    </div>
+  </section>
+
+  <!-- Tutoriales -->
+  <section class="tuts" id="tutoriales">
+    <div class="wrap">
+      <h2>Míralo en 1 minuto</h2>
+      <div class="tut-grid">
+        <a class="tut" href="https://youtube.com/shorts/5487DoZQRe8"><div class="thumb"><img src="https://i.ytimg.com/vi/5487DoZQRe8/oardefault.jpg" alt="" loading="lazy"><i class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></i></div><span>Qué es Raffle</span></a>
+        <a class="tut" href="https://youtube.com/shorts/HJpBsv_HXsU"><div class="thumb"><img src="https://i.ytimg.com/vi/HJpBsv_HXsU/oardefault.jpg" alt="" loading="lazy"><i class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></i></div><span>Crea tu rifa</span></a>
+        <a class="tut" href="https://youtube.com/shorts/MbS_kv0L10o"><div class="thumb"><img src="https://i.ytimg.com/vi/MbS_kv0L10o/oardefault.jpg" alt="" loading="lazy"><i class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></i></div><span>Vende un número</span></a>
+        <a class="tut" href="https://youtube.com/shorts/yGFaOVnyXag"><div class="thumb"><img src="https://i.ytimg.com/vi/yGFaOVnyXag/oardefault.jpg" alt="" loading="lazy"><i class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></i></div><span>Envía el boleto</span></a>
+        <a class="tut" href="https://youtube.com/shorts/guBCye9kuHY"><div class="thumb"><img src="https://i.ytimg.com/vi/guBCye9kuHY/oardefault.jpg" alt="" loading="lazy"><i class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></i></div><span>Comparte el póster</span></a>
+        <a class="tut" href="https://youtube.com/shorts/EvagjlPy4Kc"><div class="thumb"><img src="https://i.ytimg.com/vi/EvagjlPy4Kc/oardefault.jpg" alt="" loading="lazy"><i class="play"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></i></div><span>Elige al ganador</span></a>
+      </div>
+      <a class="more" href="https://www.youtube.com/playlist?list=PLFg3tuDH97Sc">Ver los 18 tutoriales →</a>
+    </div>
+  </section>
+
+  <!-- Llamado final -->
+  <section class="cta" id="descargar">
+    <div class="wrap">
+      <div class="cta-card">
+        <div>
+          <h2>Descárgala gratis</h2>
+          <div class="stores">
+            <a class="btn btn-dark store" href="https://play.google.com/store/apps/details?id=raffle.com.raffle"><span><small>Disponible en</small>Google Play</span></a>
+            <a class="btn btn-dark store" href="https://apps.apple.com/app/id6807087675"><span><small>Descárgala en el</small>App Store</span></a>
+          </div>
+        </div>
+        <div class="phone"><img src="../capturas/01-lista-de-rifas.png" alt="" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Raffle es un producto de <strong>BEMYTECH</strong> · <a href="mailto:contacto@bemytech.io">contacto@bemytech.io</a></div>
+    <nav>
+      <a href="privacidad.html">Política de privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="soporte.html">Soporte</a>
+      <a href="soporte.html#preguntas">Preguntas frecuentes</a>
+      <a href="eliminar-datos.html">Eliminar mis datos</a>
+      <a class="wa" href="https://wa.me/573114302256">WhatsApp</a>
+    </nav>
+  </div>
+</footer>
+
+<a class="btn btn-mint sticky-dl" href="#descargar">Descargar gratis</a>
+
+<script>
+  // Los videos solo se reproducen mientras se ven: ahorra batería y datos en el celular.
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const videos = document.querySelectorAll('video');
+  if (reduce) {
+    videos.forEach(v => { v.removeAttribute('autoplay'); v.pause(); v.controls = true; });
+  } else if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
+    }), { threshold: 0.25 });
+    videos.forEach(v => io.observe(v));
+  }
+  // Si YouTube no tiene la miniatura vertical, usa la normal.
+  document.querySelectorAll('.thumb img').forEach(img => {
+    img.addEventListener('error', () => {
+      if (!img.dataset.fallback) { img.dataset.fallback = 1; img.src = img.src.replace('oardefault', 'hqdefault'); }
+    });
+  });
+</script>
+</body>
+</html>

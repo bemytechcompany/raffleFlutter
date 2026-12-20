@@ -12,8 +12,12 @@ import '../../../../core/theme/app_colors.dart';
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
 
-  static const String _privacyUrl = 'https://bemytech.io/privacy-policy';
-  static const String _termsUrl = 'https://bemytech.io/terms';
+  // Las páginas legales son las de la app (raffle.bemytech.io), no las
+  // genéricas de BEMYTECH: Play pide una política propia de la app, y son las
+  // mismas URL que se declaran en Play Console y App Store Connect.
+  static const String _privacyUrl = 'https://raffle.bemytech.io/privacidad';
+  static const String _termsUrl = 'https://raffle.bemytech.io/terminos';
+  static const String _raffleSiteUrl = 'https://raffle.bemytech.io/';
   static const String _siteUrl = 'https://bemytech.io';
 
   Future<void> _open(BuildContext context, String url) async {
@@ -75,6 +79,12 @@ class AboutPage extends StatelessWidget {
             icon: Icons.description_outlined,
             label: 'Términos y condiciones',
             onTap: () => _open(context, _termsUrl),
+          ),
+          const SizedBox(height: 12),
+          _LinkTile(
+            icon: Icons.public,
+            label: 'raffle.bemytech.io',
+            onTap: () => _open(context, _raffleSiteUrl),
           ),
           const SizedBox(height: 12),
           _LinkTile(
