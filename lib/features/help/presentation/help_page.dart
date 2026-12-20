@@ -77,7 +77,7 @@ class HelpPage extends StatelessWidget {
                 'Acerca de Raffle',
                 style: TextStyle(color: AppColors.text),
               ),
-              subtitle: const Text('Privacidad, términos y bemytech.io'),
+              subtitle: const Text('Privacidad, términos y raffle.bemytech.io'),
               trailing: const Icon(Icons.chevron_right),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
