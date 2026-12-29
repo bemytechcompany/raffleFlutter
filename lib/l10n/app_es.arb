@@ -1,0 +1,1744 @@
+{
+  "@@locale": "es",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "save": "Guardar",
+  "saveChanges": "Guardar Cambios",
+  "delete": "Eliminar",
+  "edit": "Editar",
+  "add": "Agregar",
+  "confirm": "Confirmar",
+  "accept": "Aceptar",
+  "back": "Volver",
+  "view": "Ver",
+  "share": "Compartir",
+  "download": "Descargar",
+  "retry": "Reintentar",
+  "undo": "Deshacer",
+  "total": "Total",
+  "name": "Nombre",
+  "contact": "Contacto",
+  "number": "Número",
+  "numbers": "Números",
+  "status": "Estado",
+  "description": "Descripción",
+  "prize": "Premio",
+  "fieldRequired": "Campo obligatorio",
+  "selectDate": "Seleccionar fecha",
+  "firstPage": "Primera página",
+  "previousPage": "Página anterior",
+  "nextPage": "Página siguiente",
+  "lastPage": "Última página",
+  "pageOf": "Página {page} de {total}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "couldNotOpen": "No se pudo abrir {target}",
+  "@couldNotOpen": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "errorWithDetail": "Error: {detail}",
+  "@errorWithDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errorExporting": "Error al exportar: {detail}",
+  "@errorExporting": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errorSharing": "Error al compartir: {detail}",
+  "@errorSharing": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errorSomethingWrong": "Algo salió mal",
+  "errorRaffleNotFound": "La rifa ya no existe.",
+  "errorRaffleNotLoaded": "No hay ninguna rifa cargada en esta pantalla.",
+  "errorNoParticipantsToDraw": "No hay participantes disponibles para sortear.",
+  "galleryPermissionDenied": "Permiso de galería denegado",
+  "imageSavedToGallery": "Imagen guardada en la galería",
+  "drawDate": "Fecha del sorteo",
+  "drawDateIs": "Fecha del sorteo: {date}",
+  "@drawDateIs": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dateIs": "Fecha: {date}",
+  "@dateIs": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "prizeIs": "Premio: {prize}",
+  "@prizeIs": {
+    "placeholders": {
+      "prize": {
+        "type": "String"
+      }
+    }
+  },
+  "priceIs": "Precio: {price}",
+  "@priceIs": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "lotteryIs": "Lotería: {lottery}",
+  "@lotteryIs": {
+    "placeholders": {
+      "lottery": {
+        "type": "String"
+      }
+    }
+  },
+  "rangeTo": "a",
+  "rangeThrough": "al",
+  "statusAvailable": "Disponible",
+  "statusReserved": "Reservado",
+  "statusSold": "Vendido",
+  "statusAvailablePlural": "Disponibles",
+  "statusReservedPlural": "Reservados",
+  "statusSoldPlural": "Vendidos",
+  "numberCount": "{count, plural, =1{1 número} other{{count} números}}",
+  "@numberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unpaidReservationCount": "{count, plural, =1{1 reserva sin pagar} other{{count} reservas sin pagar}}",
+  "@unpaidReservationCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "navRaffles": "Rifas",
+  "navGiveaways": "Sorteos",
+  "navTrash": "Papelera",
+  "settings": "Ajustes",
+  "help": "Ayuda",
+  "settingsLanguage": "Idioma",
+  "settingsLanguageSystem": "Automático",
+  "settingsLanguageSystemHint": "Usa el idioma del teléfono",
+  "settingsLanguageSystemNow": "Automático ({language})",
+  "@settingsLanguageSystemNow": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotifications": "Notificaciones",
+  "settingsPhoneNotifications": "Notificaciones del teléfono",
+  "settingsPhoneNotificationsHint": "Recordatorios aunque la app esté cerrada.",
+  "settingsReminderTime": "Hora del recordatorio",
+  "settingsWhichAlerts": "Qué avisos recibir",
+  "settingsWhichAlertsHint": "También deciden lo que se ve en la campana de avisos.",
+  "settingsNotificationsBlocked": "Para recibir avisos, permite las notificaciones de Raffle en los ajustes del teléfono.",
+  "settingsOpenSystem": "Abrir ajustes",
+  "updateRequiredTitle": "Actualización necesaria",
+  "updateRequiredBody": "Hay una versión nueva de la app. Actualiza para continuar y tener los últimos cambios.",
+  "updateAction": "Actualizar",
+  "alertChannelDraws": "Sorteos",
+  "alertChannelDrawsHint": "Recordatorios del día del sorteo y rifas que siguen sin ganador.",
+  "alertChannelPayments": "Cobros",
+  "alertChannelPaymentsHint": "Números reservados que siguen sin pagar.",
+  "alertChannelTrash": "Papelera",
+  "alertChannelTrashHint": "Rifas que están por borrarse de la papelera.",
+  "alertTypeDrawTomorrow": "Sorteo mañana",
+  "alertTypeDrawTomorrowHint": "El día anterior, con los números libres y las reservas sin pagar.",
+  "alertTypeDrawToday": "Día del sorteo",
+  "alertTypeDrawTodayHint": "Para sortear o registrar el número ganador ese mismo día.",
+  "alertTypeDrawOverdue": "Rifa vencida sin ganador",
+  "alertTypeDrawOverdueHint": "Si pasó la fecha y la rifa sigue sin número ganador.",
+  "alertTypeUnpaid": "Reservas sin pagar",
+  "alertTypeUnpaidHint": "Dos días antes del sorteo y cuando una reserva pasa de 3 días.",
+  "alertTypeGiveawayToday": "Sorteos entre participantes",
+  "alertTypeGiveawayTodayHint": "El día del sorteo y mientras siga pendiente.",
+  "alertTypeTrashExpiring": "Papelera por vencer",
+  "alertTypeTrashExpiringHint": "Tres días antes de que una rifa se borre para siempre.",
+  "alertTypeSoldOut": "Rifa agotada",
+  "alertTypeSoldOutHint": "Cuando ya no quedan números libres. Solo en la app.",
+  "alertTypeNewTutorial": "Nuevos tutoriales",
+  "alertTypeNewTutorialHint": "Cuando hay un video nuevo en «Ayuda». Solo en la app.",
+  "alertDrawTomorrowTitle": "Sorteo mañana: {name}",
+  "@alertDrawTomorrowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertDrawTomorrowBody": "Mañana se juega «{name}». {stock}",
+  "@alertDrawTomorrowBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "stock": {
+        "type": "String"
+      }
+    }
+  },
+  "alertDrawTodayTitle": "Sorteo hoy: {name}",
+  "@alertDrawTodayTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertDrawTodayLotteryBody": "Hoy se juega «{name}». Cuando salga el resultado, registra el número que salió.",
+  "@alertDrawTodayLotteryBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertDrawTodayAppBody": "Hoy es el sorteo de «{name}». Ya puedes sortear el ganador.",
+  "@alertDrawTodayAppBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertOverdueTitle": "Rifa sin número ganador: {name}",
+  "@alertOverdueTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertOverdueBody": "La rifa «{name}» se jugó el {date} y aún no tiene número ganador.",
+  "@alertOverdueBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "alertSoldOutTitle": "Rifa agotada: {name}",
+  "@alertSoldOutTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertSoldOutLotteryBody": "¡Vendiste todos los números de «{name}»! Registra el número ganador cuando salga el resultado.",
+  "@alertSoldOutLotteryBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertSoldOutAppBody": "¡Vendiste todos los números de «{name}»! Ya puedes sortear el ganador.",
+  "@alertSoldOutAppBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertSoldOutUnpaidBody": "Ya no quedan números libres en «{name}». Falta cobrar {count, plural, =1{1 reserva} other{{count} reservas}}.",
+  "@alertSoldOutUnpaidBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertUnpaidTitle": "Reservas sin pagar: {name}",
+  "@alertUnpaidTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertUnpaidBeforeDrawBody": "{count, plural, =1{1 número reservado} other{{count} números reservados}} sin pagar en «{name}». El sorteo es en {days} días.",
+  "@alertUnpaidBeforeDrawBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "alertUnpaidAgedBody": "{count, plural, =1{1 reserva de «{name}» lleva} other{{count} reservas de «{name}» llevan}} más de 3 días sin pagar.",
+  "@alertUnpaidAgedBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertUnpaidIn": "{count, plural, =1{1 reserva sin pagar} other{{count} reservas sin pagar}} en «{name}».",
+  "@alertUnpaidIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertDrawIn": "{days, plural, =0{El sorteo es hoy.} =1{El sorteo es mañana.} other{El sorteo es en {days} días.}}",
+  "@alertDrawIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "alertAllAged": "{count, plural, =1{Lleva más de 3 días.} other{Todas llevan más de 3 días.}}",
+  "@alertAllAged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertSomeAged": "{count, plural, =1{1 de ellas lleva más de 3 días.} other{{count} de ellas llevan más de 3 días.}}",
+  "@alertSomeAged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertFreeNumbers": "{count, plural, =0{Ya no quedan números libres} =1{Queda 1 número libre} other{Quedan {count} números libres}}",
+  "@alertFreeNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertStockFree": "{free}.",
+  "@alertStockFree": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "alertStockFreeAndUnpaid": "{free} y {unpaid}.",
+  "@alertStockFreeAndUnpaid": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "unpaid": {
+        "type": "String"
+      }
+    }
+  },
+  "alertStockNoneButUnpaid": "{free}, pero hay {unpaid}.",
+  "@alertStockNoneButUnpaid": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "unpaid": {
+        "type": "String"
+      }
+    }
+  },
+  "alertGiveawayParticipants": "{count, plural, =0{todavía no tiene participantes} =1{1 participante} other{{count} participantes}}",
+  "@alertGiveawayParticipants": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertGiveawayTodayTitle": "Sorteo hoy: {name}",
+  "@alertGiveawayTodayTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertGiveawayTodayBody": "Hoy es el sorteo «{name}»: {participants}.",
+  "@alertGiveawayTodayBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "participants": {
+        "type": "String"
+      }
+    }
+  },
+  "alertGiveawayPendingTitle": "Sorteo pendiente: {name}",
+  "@alertGiveawayPendingTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertGiveawayPendingBody": "El sorteo «{name}» era el {date} y sigue pendiente: {participants}.",
+  "@alertGiveawayPendingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "participants": {
+        "type": "String"
+      }
+    }
+  },
+  "alertTrashTitle": "Papelera: {name}",
+  "@alertTrashTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertTrashBody": "{days, plural, =0{La rifa «{name}» se borrará de la papelera hoy.} =1{La rifa «{name}» se borrará de la papelera mañana.} other{La rifa «{name}» se borrará de la papelera en {days} días.}} Restáurala si todavía la necesitas.",
+  "@alertTrashBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertNewTutorialTitle": "Nuevo tutorial",
+  "alertNewTutorialBody": "Hay un video nuevo en «Ayuda»: «{title}».",
+  "@alertNewTutorialBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "alerts": "Avisos",
+  "alertsLoading": "Cargando avisos",
+  "alertsPendingCount": "{count, plural, =0{Sin avisos pendientes} =1{1 aviso pendiente} other{{count} avisos pendientes}}",
+  "@alertsPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsView": "Ver avisos",
+  "alertsEmptyTitle": "No tienes avisos pendientes.",
+  "alertsEmptyBody": "Aquí verás los sorteos de hoy y de mañana, las rifas sin número ganador y las reservas sin pagar.",
+  "alertsMarkFinished": "Marcar como finalizada",
+  "alertsMarkedFinished": "La rifa quedó marcada como finalizada.",
+  "alertsOpenRaffle": "Abrir rifa",
+  "alertsOpenGiveaway": "Abrir sorteo",
+  "alertsGoToTrash": "Ir a la papelera",
+  "alertsViewTutorials": "Ver tutoriales",
+  "alertsOverdueBanner": "{count, plural, =1{1 rifa espera su número ganador} other{{count} rifas esperan su número ganador}}",
+  "@alertsOverdueBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertChipDrawToday": "Sorteo hoy",
+  "alertChipDrawTomorrow": "Sorteo mañana",
+  "alertChipOverdue": "Vencida sin ganador",
+  "alertRationaleTitle": "¿Te avisamos el día del sorteo?",
+  "alertRationaleBody": "Te recordamos el día anterior y el día del sorteo, las reservas sin pagar y las rifas que se queden sin número ganador. Puedes cambiarlo cuando quieras en Ajustes.",
+  "alertRationaleLater": "Ahora no",
+  "alertRationaleEnable": "Activar",
+  "giveawayNotFound": "Ese sorteo ya no existe.",
+  "giveawayNew": "Nuevo sorteo",
+  "giveawayCreateTitle": "🎁 Crear Sorteo",
+  "giveawayCreate": "Crear Sorteo",
+  "giveawayNewHeading": "Nuevo Sorteo",
+  "giveawayName": "Nombre del Sorteo",
+  "giveawayDate": "Fecha del sorteo",
+  "giveawayEdit": "Editar Sorteo",
+  "giveawayNameRequired": "El nombre es obligatorio",
+  "giveawayDelete": "Eliminar Sorteo",
+  "giveawayDeleteConfirm": "¿Seguro que quieres eliminar \"{name}\"? Se borrarán también sus participantes y no se puede deshacer.",
+  "@giveawayDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "giveawayEmpty": "No hay sorteos todavía.",
+  "giveawayOptions": "Opciones del sorteo",
+  "giveawayChangeStatus": "Cambiar estado del sorteo",
+  "giveawayStatusPending": "Pendiente",
+  "giveawayStatusCompleted": "Completado",
+  "giveawayStatusCancelled": "Cancelado",
+  "giveawayReset": "Reiniciar",
+  "giveawayResetTitle": "Reiniciar Sorteo",
+  "giveawayResetConfirm": "Se borrarán los ganadores, los premios y la preselección. Los participantes se conservan.",
+  "giveawayDrawWinner": "Sortear Ganador",
+  "giveawayWinnerSelected": "🏆 ¡Ganador seleccionado exitosamente!",
+  "giveawayPreselect": "Preseleccionar",
+  "giveawayPreselectTitle": "Preseleccionar Participantes",
+  "giveawayPreselectCount": "Número a preseleccionar",
+  "giveawayPreselected": "{count, plural, =1{🎯 Se preseleccionó 1 participante} other{🎯 Se preseleccionaron {count} participantes}}",
+  "@giveawayPreselected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "giveawayAwardGold": "🏆 Ganador de Oro",
+  "giveawayAwardSilver": "🥈 Ganador de Plata",
+  "giveawayAwardBronze": "🥉 Ganador de Bronce",
+  "giveawayAwardSpecial": "🎖️ Reconocimiento Especial",
+  "giveawayAwardWinner": "🎉 ¡Ganador!",
+  "giveawayStatParticipants": "Participantes",
+  "giveawayStatPreselected": "Preseleccionados",
+  "giveawayStatWinners": "Ganadores",
+  "participantNew": "Nuevo Participante",
+  "participantAddTitle": "👤 Agregar Participante",
+  "participantFieldsRequired": "⚠️ Por favor completa todos los campos",
+  "participantAdded": "✅ Participante agregado exitosamente",
+  "participantEmpty": "No hay participantes aún.",
+  "helpOtherProducts": "Otros productos de BEMYTECH",
+  "helpAboutRaffle": "Acerca de Raffle",
+  "helpAboutRaffleHint": "Privacidad, términos y raffle.bemytech.io",
+  "helpSupportSemantics": "Escribir a soporte por WhatsApp",
+  "helpSupportTitle": "¿Necesitas ayuda?",
+  "helpSupportHint": "Escríbenos por WhatsApp",
+  "helpSupportGreeting": "Hola BEMYTECH, necesito ayuda con Raffle",
+  "promoSemantics": "Publicidad de BEMYTECH. Castevo: gestiona todo tu negocio con castevo.com",
+  "promoLearnMore": "Conocer",
+  "promoClose": "Cerrar publicidad",
+  "promoTitle": "Gestiona todo tu negocio",
+  "promoSubtitle": "con castevo.com",
+  "promoBy": "Un producto de BEMYTECH",
+  "promoCardBody": "Todo tu negocio, en un solo lugar: ventas, inventario y clientes.",
+  "promoVisit": "Visitar castevo.com",
+  "tutorials": "Tutoriales",
+  "tutorialsTitle": "Tutoriales en video",
+  "tutorialsHint": "Videos cortos para sacarle el máximo provecho a la app.",
+  "tutorialsLoading": "Cargando tutoriales",
+  "tutorialsLoadError": "No se pudieron cargar los tutoriales. Revisa tu conexión a internet.",
+  "tutorialsEmpty": "Pronto publicaremos tutoriales aquí.",
+  "tutorialsViewAll": "Ver los {count} tutoriales",
+  "@tutorialsViewAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tutorialsViewOnYoutube": "Ver todos en YouTube",
+  "tutorialSemantics": "Video: {title}. Publicado el {date}",
+  "@tutorialSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "about": "Acerca de",
+  "aboutTagline": "Rifas y Sorteos",
+  "aboutDevelopedBy": "Desarrollada por BeMyTech",
+  "aboutPrivacy": "Política de privacidad",
+  "aboutTerms": "Términos y condiciones",
+  "aboutLocalData": "Los datos de tus rifas y sorteos se guardan solo en este dispositivo.",
+  "raffleSearchHint": "Buscar por nombre o número de lotería...",
+  "raffleFilterAll": "Todas",
+  "raffleStatusActive": "Activa",
+  "raffleStatusInactive": "Inactiva",
+  "raffleStatusExpired": "Expirada",
+  "rafflePageOf": "Página {page} de {pages} ({total} rifas)",
+  "@rafflePageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "raffleRange": "Rifas {start}-{end}",
+  "@raffleRange": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "raffleNoMatches": "No se encontraron rifas con los criterios de búsqueda.",
+  "raffleEmpty": "No hay rifas creadas.",
+  "raffleDrawnInApp": "Sorteo en la app",
+  "rafflePercentSold": "{percent}% vendido",
+  "@rafflePercentSold": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "raffleOptions": "Opciones de la rifa",
+  "raffleActivate": "Activar",
+  "rafflePause": "Pausar",
+  "raffleExpire": "Expirar",
+  "raffleCreateTooltip": "Crear rifa",
+  "historyEmpty": "Todavía no hay historial.",
+  "raffleSelectDateError": "Por favor selecciona una fecha",
+  "raffleCreateError": "No se pudo crear la rifa: {detail}",
+  "@raffleCreateError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "raffleCreateTitle": "Crear Nueva Rifa",
+  "raffleAddImage": "Toca para agregar una imagen",
+  "raffleBasicInfo": "Información básica",
+  "raffleName": "Nombre de la Rifa",
+  "raffleNameRequired": "Por favor ingresa un nombre",
+  "raffleTicketPrice": "Precio por Boleto",
+  "rafflePriceRequired": "Por favor ingresa un precio",
+  "raffleNumberInvalid": "Por favor ingresa un número válido",
+  "rafflePricePositive": "El precio debe ser mayor que 0",
+  "rafflePriceInvalid": "Por favor ingresa un precio válido",
+  "raffleDrawSettings": "Configuración del sorteo",
+  "raffleDrawType": "Tipo de Sorteo",
+  "raffleTypeIs": "Tipo de Rifa: {type}",
+  "@raffleTypeIs": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "raffleTypeApp": "Sorteo en la App",
+  "raffleTypeLottery": "Lotería Nacional",
+  "raffleDigitCount": "Número de Dígitos",
+  "raffleDigitOption": "{digits} dígitos ({range})",
+  "@raffleDigitOption": {
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      },
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "raffleLotteryName": "Nombre de la lotería",
+  "raffleLotteryNameRequired": "Por favor ingresa el nombre de la lotería",
+  "raffleTotalTickets": "Total de Boletos",
+  "raffleTotalTicketsRequired": "Por favor ingresa el total de boletos",
+  "raffleMinTickets": "Debe haber al menos 1 boleto",
+  "raffleMaxTickets": "Máximo {max} boletos",
+  "@raffleMaxTickets": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "raffleSelectDrawDate": "Seleccionar Fecha del Sorteo",
+  "raffleCreating": "Creando…",
+  "raffleCreate": "Crear Rifa",
+  "raffleEditTitle": "✏️ Editar Rifa",
+  "raffleSoldCheckError": "No se pudo revisar los números vendidos: {detail}",
+  "@raffleSoldCheckError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "prizeOptional": "Premio (opcional)",
+  "prizeHint": "Ej.: Moto Yamaha FZ 2025",
+  "prizeHelper": "Sale en el boleto y en los mensajes.",
+  "priceChangeTitle": "Cambiar el precio",
+  "priceChangeCommitted": "{count, plural, =1{1 número vendido o apartado} other{{count} números vendidos o apartados}}",
+  "@priceChangeCommitted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "priceChangeQuestionMixed": "Ya hay {what} a precios anteriores. ¿A qué precio quedan?",
+  "@priceChangeQuestionMixed": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "priceChangeQuestion": "Ya hay {what} a {price}. ¿A qué precio quedan?",
+  "@priceChangeQuestion": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "priceChangeKeepMixed": "Mantener sus precios",
+  "priceChangeKeep": "Mantener {price}",
+  "@priceChangeKeep": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "priceChangeKeepHint": "Recomendado. Solo las ventas nuevas usan {price}.",
+  "@priceChangeKeepHint": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "priceChangeApply": "{count, plural, =1{Pasarlo a {price}} other{Pasar todos a {price}}}",
+  "@priceChangeApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "priceChangeApplyHint": "Si el precio anterior fue un error. También cambia lo ya cobrado y apartado.",
+  "raffleWinnerIs": "Ganador: {number}",
+  "@raffleWinnerIs": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "raffleShareTooltip": "Compartir rifa",
+  "raffleEditTooltip": "Editar rifa",
+  "raffleChangeStatusTooltip": "Cambiar estado de la rifa",
+  "raffleDelete": "Eliminar Rifa",
+  "raffleDeleteConfirm": "¿Seguro que quieres eliminar esta rifa? Se moverá a la papelera y podrás restaurarla desde allí.",
+  "statusChangeTitle": "Cambiar Estado",
+  "statusChangeHint": "Selecciona un nuevo estado para esta rifa",
+  "statusActiveHint": "La rifa está activa y se pueden vender tickets",
+  "statusInactiveHint": "Pausada temporalmente, no se venderán tickets",
+  "statusExpiredHint": "La rifa ha finalizado y ya no está disponible",
+  "summaryTitle": "Resumen Financiero",
+  "summaryTickets": "{count} Tickets",
+  "@summaryTickets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryGoal": "Meta De Ventas: ",
+  "summaryCollected": "Cobrado",
+  "summaryPending": "Pendiente",
+  "summaryTotalSales": "Total ventas: {amount}",
+  "@summaryTotalSales": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "summarySemantics": "Resumen financiero. Meta de ventas: {goal}. Cobrado: {collected}, {collectedPercent}. Reservado: {reserved}, {reservedPercent}. Pendiente: {pending}, {pendingPercent}. Total ventas: {totalSales}. {tickets} tickets.",
+  "@summarySemantics": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "collected": {
+        "type": "String"
+      },
+      "collectedPercent": {
+        "type": "String"
+      },
+      "reserved": {
+        "type": "String"
+      },
+      "reservedPercent": {
+        "type": "String"
+      },
+      "pending": {
+        "type": "String"
+      },
+      "pendingPercent": {
+        "type": "String"
+      },
+      "totalSales": {
+        "type": "String"
+      },
+      "tickets": {
+        "type": "int"
+      }
+    }
+  },
+  "buyers": "Compradores",
+  "buyersViewList": "Ver lista",
+  "buyersSold": "Vendidas",
+  "buyersReserved": "Reservadas",
+  "buyersSemantics": "Compradores. Total: {total}. Vendidas: {sold}. Reservadas: {reserved}. Ver lista",
+  "@buyersSemantics": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "sold": {
+        "type": "int"
+      },
+      "reserved": {
+        "type": "int"
+      }
+    }
+  },
+  "gridNoTicketsToDraw": "No hay boletos para sortear",
+  "gridConfirmWinner": "Confirmar Número Ganador",
+  "gridConfirmWinnerIntro": "¿Deseas establecer este número como el ganador?",
+  "gridWinningNumberIs": "Número ganador: {number}",
+  "@gridWinningNumberIs": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "gridWinningNumber": "Número Ganador",
+  "gridWinningNumberIntro": "El número ganador es:",
+  "gridResetDraw": "Reiniciar Sorteo",
+  "gridTicketRange": "Boletos {start}-{end}",
+  "@gridTicketRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "gridSelectSeveral": "Seleccionar varios",
+  "gridAddByNumber": "Agregar por número",
+  "gridSearchNumber": "Buscar número",
+  "gridWinner": "Ganador",
+  "gridViewWinner": "Ver Número Ganador",
+  "gridDrawWinner": "Seleccionar Número Ganador",
+  "gridRegisterWinner": "Registrar Número Ganador",
+  "gridLotteryWinner": "Número ganador de la lotería",
+  "gridContinue": "Continuar",
+  "gridExample": "Por ejemplo, {example}",
+  "@gridExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "gridDigitsError": "Escribe un número de {digits} cifras",
+  "@gridDigitsError": {
+    "placeholders": {
+      "digits": {
+        "type": "int"
+      }
+    }
+  },
+  "gridNotInRaffle": "El número {number} no está en esta rifa",
+  "@gridNotInRaffle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "gridConfirmLotteryIntro": "¿Este es el número que salió en la lotería?",
+  "gridSelectedSemantics": "{label}, seleccionado",
+  "@gridSelectedSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "gridSoldSemantics": "vendido",
+  "gridSoldToSemantics": "vendido a {buyer}",
+  "@gridSoldToSemantics": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "gridReservedSemantics": "reservado",
+  "gridReservedForSemantics": "reservado para {buyer}",
+  "@gridReservedForSemantics": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "gridAvailableSemantics": "disponible",
+  "gridNumberSemantics": "Número {number}, {status}",
+  "@gridNumberSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "gridNumberWinnerSemantics": "Número {number}, ganador, {status}",
+  "@gridNumberWinnerSemantics": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "gridOpen": "Abrir",
+  "gridNotANumber": "«{text}» no es un número",
+  "@gridNotANumber": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "gridNotNumbers": "No son números: {texts}",
+  "@gridNotNumbers": {
+    "placeholders": {
+      "texts": {
+        "type": "String"
+      }
+    }
+  },
+  "gridQuoted": "«{text}»",
+  "@gridQuoted": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "gridAddHint": "Por ejemplo: 5, 12, 40-45",
+  "gridAddHelper": "Sepáralos con comas. Un rango va con guion: 40-45",
+  "gridAddTooMany": "Puedes agregar hasta {max} números a la vez. Escríbelos en varias partes.",
+  "@gridAddTooMany": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "gridHolderSold": "Número vendido",
+  "gridHolderSoldTo": "Vendido a {buyer}",
+  "@gridHolderSoldTo": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "gridHolderReserved": "Número reservado",
+  "gridHolderReservedFor": "Reservado para {buyer}",
+  "@gridHolderReservedFor": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "gridHolderNone": "Este número no se vendió",
+  "selectionTitle": "{count, plural, =0{Selecciona números} =1{1 seleccionado} other{{count} seleccionados}}",
+  "@selectionTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionExit": "Salir de la selección",
+  "selectionHint": "Toca los números para seleccionarlos",
+  "selectionTotalMixed": "{numbers} = {total}",
+  "@selectionTotalMixed": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "selectionTotal": "{numbers} × {price} = {total}",
+  "@selectionTotal": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "selectionSemantics": "{title}: {numbers}. Total {total}",
+  "@selectionSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "numbers": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "selectionAssign": "Asignar a comprador",
+  "selectionSendTicket": "Enviar boleto",
+  "selectionMarkPaid": "Marcar pagados",
+  "selectionRelease": "Liberar",
+  "numbersAndMore": "{numbers} y {count} más",
+  "@numbersAndMore": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "numberNotInRaffle": "El {number} no está en esta rifa",
+  "@numberNotInRaffle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "numbersNotInRaffle": "No están en esta rifa: {numbers}",
+  "@numbersNotInRaffle": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "numbersAdded": "{count, plural, =1{1 número agregado} other{{count} números agregados}}: {numbers}",
+  "@numbersAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictLine": "{count, plural, =1{{numbers} es de {buyer}} other{{numbers} son de {buyer}}}",
+  "@conflictLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      },
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "conflictSomeoneElse": "otra persona",
+  "conflictMore": "{count, plural, =1{y 1 número de otras personas} other{y {count} números de otras personas}}",
+  "@conflictMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assignConflictTitle": "Estos números ya tienen comprador",
+  "assignConflictBody": "{conflicts}\n\n¿Reemplazarlos por {name}?",
+  "@assignConflictBody": {
+    "placeholders": {
+      "conflicts": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assignReplace": "Reemplazar",
+  "assignSoldTo": "{count, plural, =1{1 número vendido a {name}} other{{count} números vendidos a {name}}}",
+  "@assignSoldTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assignReservedFor": "{count, plural, =1{1 número reservado para {name}} other{{count} números reservados para {name}}}",
+  "@assignReservedFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "releaseTitle": "{count, plural, =1{Liberar 1 número} other{Liberar {count} números}}",
+  "@releaseTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "releaseBody": "{numbers}\n\n{count, plural, =1{Se borrarán el nombre y el contacto de ese número y quedará disponible.} other{Se borrarán el nombre y el contacto de esos números y quedarán disponibles.}} Podrás deshacerlo justo después.",
+  "@releaseBody": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "releaseDone": "{count, plural, =1{1 número liberado} other{{count} números liberados}}",
+  "@releaseDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markPaidDone": "{count, plural, =1{1 número marcado como pagado} other{{count} números marcados como pagados}}",
+  "@markPaidDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undoDone": "Cambio deshecho",
+  "buyerName": "Nombre del comprador",
+  "buyerNameRequired": "El nombre del comprador es obligatorio",
+  "buyerContact": "Información de contacto",
+  "buyerContactRequired": "La información de contacto es obligatoria",
+  "assignSummary": "{count, plural, =1{1 número} other{{count} números}}: {numbers}",
+  "@assignSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketTitle": "Ticket",
+  "ticketPreview": "Vista Previa",
+  "ticketStatus": "Estado del Ticket",
+  "ticketBuyerHas": "{buyer} tiene {count} números: {numbers}",
+  "@ticketBuyerHas": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketThisBuyer": "Este comprador",
+  "ticketSendAll": "Enviar boleto con los {count}",
+  "@ticketSendAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ticketSelectAll": "Seleccionarlos",
+  "ticketSoldMessage": "Número {number} vendido a {buyer}. Ya puedes compartirlo.",
+  "@ticketSoldMessage": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketReservedMessage": "Número {number} reservado para {buyer}. Ya puedes compartirlo.",
+  "@ticketReservedMessage": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketReleasedMessage": "Número {number} liberado.",
+  "@ticketReleasedMessage": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketConfirmSale": "Confirmar Venta",
+  "ticketConfirmReservation": "Confirmar Reserva",
+  "ticketRelease": "Liberar Ticket",
+  "ticketLockedWinner": "Esta rifa ya tiene número ganador. Solo se pueden liberar tickets, no vender ni reservar.",
+  "ticketLockedInactive": "Esta rifa no está activa. Solo se pueden liberar tickets, no vender ni reservar.",
+  "ticketAvailableButton": "DISPONIBLE",
+  "ticketReservedButton": "RESERVADO",
+  "ticketSoldButton": "VENDIDO",
+  "ticketBuyerSetup": "Configurar Comprador",
+  "ticketOf": "Boleto de {buyer}",
+  "@ticketOf": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketGeneric": "Boleto",
+  "ticketCaptureError": "No se pudo capturar el ticket. Inténtalo de nuevo.",
+  "ticketImageError": "No se pudo generar la imagen del ticket.",
+  "ticketShareTextError": "No se pudo compartir el texto: {detail}",
+  "@ticketShareTextError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketThanks": "¡Gracias por participar!",
+  "ticketThanksUpper": "¡GRACIAS POR PARTICIPAR!",
+  "ticketHeader": "TICKET DE RIFA",
+  "ticketBuyerInfo": "INFORMACIÓN DEL COMPRADOR",
+  "ticketNameIs": "Nombre: {name}",
+  "@ticketNameIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketContactIs": "Contacto: {contact}",
+  "@ticketContactIs": {
+    "placeholders": {
+      "contact": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketQr": "Ticket #{number}\nEstado: {status}\nNombre: {name}\nContacto: {contact}",
+  "@ticketQr": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "contact": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketSendAsText": "Enviar como texto",
+  "ticketPaid": "Pagado",
+  "ticketReservedUnpaid": "Reservado, pendiente de pago",
+  "ticketPaidCount": "Pagado ({count})",
+  "@ticketPaidCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ticketPendingCount": "Pendiente ({count})",
+  "@ticketPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ticketPricePerNumber": "Precio por número: {price}",
+  "@ticketPricePerNumber": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketPaidSemantics": "pagado",
+  "ticketReservedSemantics": "reservado",
+  "ticketFileName": "boleta",
+  "ticketFileNumbers": "numeros",
+  "messageRaffle": "Rifa: {name}",
+  "@messageRaffle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messageTicketFor": "Boleto de la rifa: {name}",
+  "@messageTicketFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagePlaysWith": "Juega con: {lottery}",
+  "@messagePlaysWith": {
+    "placeholders": {
+      "lottery": {
+        "type": "String"
+      }
+    }
+  },
+  "messagePricePerNumber": "Valor por número: {price}",
+  "@messagePricePerNumber": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "messageNoneAvailable": "Ya no quedan números disponibles.",
+  "messageAllAvailable": "Todos los números están disponibles: del {first} al {last}.",
+  "@messageAllAvailable": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "messageAvailableCount": "{count, plural, =1{Queda 1 número disponible:} other{Quedan {count} números disponibles:}}",
+  "@messageAvailableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messageBuyer": "Comprador: {buyer}",
+  "@messageBuyer": {
+    "placeholders": {
+      "buyer": {
+        "type": "String"
+      }
+    }
+  },
+  "messageNumbers": "Números ({count}): {numbers}",
+  "@messageNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "messagePaidNumbers": "Pagados ({count}): {numbers}",
+  "@messagePaidNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "messageReservedNumbers": "Reservados, pendientes de pago ({count}): {numbers}",
+  "@messageReservedNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "messageAllReserved": "Todos reservados, pendientes de pago.",
+  "messageAllPaid": "Todos pagados.",
+  "messageTotal": "Total: {amount}",
+  "@messageTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "messagePaid": "Pagado: {amount}",
+  "@messagePaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "messagePending": "Pendiente: {amount}",
+  "@messagePending": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "buyersListTitle": "Lista de Compradores",
+  "availableNumbers": "Números disponibles",
+  "buyersLoadAvailableError": "No se pudieron cargar los disponibles: {detail}",
+  "@buyersLoadAvailableError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "buyersLoadingAvailable": "Cargando números disponibles",
+  "buyersSearchNumber": "Buscar por número",
+  "buyersSearchName": "Buscar por nombre",
+  "buyersSearchContact": "Buscar por contacto",
+  "buyersSearchAny": "Buscar por número, nombre o contacto",
+  "buyersNoBuyer": "Sin comprador",
+  "buyersNoResults": "Sin resultados para la búsqueda",
+  "buyersNoAvailable": "No hay números disponibles",
+  "buyersNoneWithFilter": "No hay compradores con este filtro",
+  "buyersFilterAny": "Todo",
+  "buyersFilterAll": "Todos",
+  "exportList": "Exportar lista",
+  "exportAs": "Exportar {format}",
+  "@exportAs": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNothing": "No hay números para exportar con este filtro",
+  "exportFormatError": "Error al exportar {format}: {detail}",
+  "@exportFormatError": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFileAvailable": "disponibles",
+  "exportFileBuyers": "compradores",
+  "exportAvailableCount": "Disponibles: {count}",
+  "@exportAvailableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportTicketCount": "Total boletas: {count}",
+  "@exportTicketCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportTotalAvailable": "Total disponibles: {count}",
+  "@exportTotalAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportSummary": "Resumen:",
+  "exportSoldCount": "Vendidas: {count}",
+  "@exportSoldCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportReservedCount": "Reservadas: {count}",
+  "@exportReservedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportTotalValue": "Valor total: {amount}",
+  "@exportTotalValue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "trashCount": "{count, plural, =1{1 rifa en la papelera} other{{count} rifas en la papelera}}",
+  "@trashCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashEmptyAction": "Vaciar",
+  "trashEmptyTitle": "Vaciar papelera",
+  "trashEmptyConfirm": "Se eliminarán definitivamente {count, plural, =1{1 rifa} other{{count} rifas}} y todos sus boletos. Esta acción no se puede deshacer.",
+  "@trashEmptyConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashSoldOf": "{sold} vendidos · {total} boletos",
+  "@trashSoldOf": {
+    "placeholders": {
+      "sold": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trashDeletedOn": "Eliminada el {date}",
+  "@trashDeletedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "trashRestore": "Restaurar",
+  "trashDeleteForever": "Eliminar definitivamente",
+  "trashDeleteConfirm": "\"{name}\" y sus {count} boletos se borrarán para siempre. Esta acción no se puede deshacer.",
+  "@trashDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashEmpty": "La papelera está vacía",
+  "trashEmptyHint": "Las rifas que elimines aparecerán aquí\ny podrás restaurarlas.",
+  "posterTitle": "Compartir Rifa",
+  "posterDefaultMessage": "¡Participa en nuestra rifa!",
+  "posterDefaultFont": "Según plantilla",
+  "posterPickImageError": "Error al seleccionar imagen: {detail}",
+  "@posterPickImageError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "posterCaptureError": "No se pudo capturar la vista previa. Inténtalo de nuevo.",
+  "posterAvailableSubject": "Números disponibles - {name}",
+  "@posterAvailableSubject": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posterFilePrefix": "rifa",
+  "posterResponsibleIs": "Responsable: {name}",
+  "@posterResponsibleIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "posterTemplate": "Plantilla",
+  "posterDetails": "Datos del póster",
+  "posterResponsible": "Responsable",
+  "posterResponsibleHint": "Nombre de quien organiza",
+  "posterPrizeHint": "Ej.: una moto o $1.000.000",
+  "posterContactHint": "WhatsApp o teléfono",
+  "posterPhrase": "Frase",
+  "posterPhraseHint": "Ej.: Juega el viernes con la Lotería de Risaralda",
+  "posterBackground": "Fondo",
+  "posterImage": "Imagen",
+  "posterSolidColor": "Color sólido",
+  "posterBackgroundColor": "Color de fondo",
+  "posterImageHint": "Reemplaza el color y el patrón",
+  "posterChooseImage": "Elegir imagen de fondo",
+  "posterFont": "Fuente del texto",
+  "posterTicketColors": "Colores de los tickets",
+  "posterTicketColorsHint": "Fondo y texto según el estado",
+  "posterRestore": "Restablecer",
+  "posterText": "Texto",
+  "posterBackgroundOf": "Fondo de {status}",
+  "@posterBackgroundOf": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "posterTextOf": "Texto de {status}",
+  "@posterTextOf": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "posterUseGlobalText": "Usar el color de texto global",
+  "posterVisibleElements": "Elementos visibles",
+  "posterShowDate": "Mostrar fecha y lotería",
+  "posterShowPrice": "Mostrar precio",
+  "posterShowProgress": "Mostrar barra de progreso",
+  "posterShowPercent": "Mostrar detalles de porcentaje",
+  "posterBoldText": "Texto en negrita",
+  "posterShowLogo": "Mostrar logo",
+  "posterRoundLogo": "Logo redondeado",
+  "posterLogoSize": "Tamaño del logo",
+  "posterTitleSize": "Tamaño del título",
+  "posterTicketOpacity": "Opacidad de los tickets",
+  "posterPreview": "Vista previa del póster de la rifa",
+  "posterShareText": "Compartir disponibles como texto",
+  "posterCustomize": "Personalización",
+  "posterTextColor": "Color de texto",
+  "posterShareMessage": "Mensaje al compartir",
+  "posterTemplateCustom": "Personalizado",
+  "posterTemplateHearts": "Corazones",
+  "posterTemplateElegant": "Elegante",
+  "posterTemplateParty": "Fiesta",
+  "posterTemplateChristmas": "Navidad",
+  "posterTemplateMinimal": "Minimal",
+  "posterTemplateOcean": "Océano",
+  "posterTemplateSoccer": "Fútbol",
+  "posterTemplateBirthday": "Cumpleaños",
+  "posterTemplateStars": "Estrellas",
+  "posterTemplateHalloween": "Halloween",
+  "posterTemplateSpring": "Primavera"
+}

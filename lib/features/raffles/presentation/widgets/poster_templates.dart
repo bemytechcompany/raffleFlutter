@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Motivo que se repite en el fondo del póster.
 enum PosterPattern {
@@ -25,7 +26,6 @@ enum PosterOrnament { none, frame, corners }
 class PosterTemplate {
   const PosterTemplate({
     required this.id,
-    required this.name,
     required this.background,
     required this.textColor,
     required this.panelColor,
@@ -45,7 +45,6 @@ class PosterTemplate {
   });
 
   final String id;
-  final String name;
   final Color background;
   final Color textColor;
 
@@ -69,6 +68,23 @@ class PosterTemplate {
   final Color? reservedTextColor;
   final Color? soldTextColor;
 
+  /// Nombre en el idioma de la app, para el selector de plantillas.
+  String name(AppLocalizations l10n) => switch (id) {
+        'custom' => l10n.posterTemplateCustom,
+        'hearts' => l10n.posterTemplateHearts,
+        'elegant' => l10n.posterTemplateElegant,
+        'party' => l10n.posterTemplateParty,
+        'christmas' => l10n.posterTemplateChristmas,
+        'minimal' => l10n.posterTemplateMinimal,
+        'ocean' => l10n.posterTemplateOcean,
+        'soccer' => l10n.posterTemplateSoccer,
+        'birthday' => l10n.posterTemplateBirthday,
+        'stars' => l10n.posterTemplateStars,
+        'halloween' => l10n.posterTemplateHalloween,
+        'spring' => l10n.posterTemplateSpring,
+        _ => id,
+      };
+
   /// Motivo con el que se dibujan los adornos de esquina.
   PosterPattern get cornerMotif {
     switch (pattern) {
@@ -89,7 +105,6 @@ class PosterTemplates {
 
   static const PosterTemplate custom = PosterTemplate(
     id: 'custom',
-    name: 'Personalizado',
     background: Colors.deepPurple,
     textColor: Colors.white,
     panelColor: Color(0x26FFFFFF),
@@ -101,7 +116,6 @@ class PosterTemplates {
 
   static const PosterTemplate hearts = PosterTemplate(
     id: 'hearts',
-    name: 'Corazones',
     background: Color(0xFFFBEAF0),
     textColor: Color(0xFF72243E),
     panelColor: Color(0x99FFFFFF),
@@ -122,7 +136,6 @@ class PosterTemplates {
 
   static const PosterTemplate elegant = PosterTemplate(
     id: 'elegant',
-    name: 'Elegante',
     background: Color(0xFF1C1B18),
     textColor: Color(0xFFF0D98A),
     panelColor: Color(0x1AC9A227),
@@ -141,7 +154,6 @@ class PosterTemplates {
 
   static const PosterTemplate party = PosterTemplate(
     id: 'party',
-    name: 'Fiesta',
     background: Color(0xFF534AB7),
     textColor: Colors.white,
     panelColor: Color(0x2EFFFFFF),
@@ -165,7 +177,6 @@ class PosterTemplates {
 
   static const PosterTemplate christmas = PosterTemplate(
     id: 'christmas',
-    name: 'Navidad',
     background: Color(0xFF7A1F1F),
     textColor: Colors.white,
     panelColor: Color(0x26FFFFFF),
@@ -186,7 +197,6 @@ class PosterTemplates {
 
   static const PosterTemplate minimal = PosterTemplate(
     id: 'minimal',
-    name: 'Minimal',
     background: Colors.white,
     textColor: Color(0xFF2C2C2A),
     panelColor: Color(0x0F000000),
@@ -205,7 +215,6 @@ class PosterTemplates {
 
   static const PosterTemplate ocean = PosterTemplate(
     id: 'ocean',
-    name: 'Océano',
     background: Color(0xFF185FA5),
     textColor: Colors.white,
     panelColor: Color(0x2EFFFFFF),
@@ -224,7 +233,6 @@ class PosterTemplates {
 
   static const PosterTemplate soccer = PosterTemplate(
     id: 'soccer',
-    name: 'Fútbol',
     background: Color(0xFF3B6D11),
     textColor: Colors.white,
     panelColor: Color(0x33000000),
@@ -245,7 +253,6 @@ class PosterTemplates {
 
   static const PosterTemplate birthday = PosterTemplate(
     id: 'birthday',
-    name: 'Cumpleaños',
     background: Color(0xFFE6F1FB),
     textColor: Color(0xFF0C447C),
     panelColor: Color(0x99FFFFFF),
@@ -271,7 +278,6 @@ class PosterTemplates {
 
   static const PosterTemplate stars = PosterTemplate(
     id: 'stars',
-    name: 'Estrellas',
     background: Color(0xFF26215C),
     textColor: Colors.white,
     panelColor: Color(0x1FFFFFFF),
@@ -290,7 +296,6 @@ class PosterTemplates {
 
   static const PosterTemplate halloween = PosterTemplate(
     id: 'halloween',
-    name: 'Halloween',
     background: Color(0xFF2C2C2A),
     textColor: Color(0xFFFAC775),
     panelColor: Color(0x4D000000),
@@ -311,7 +316,6 @@ class PosterTemplates {
 
   static const PosterTemplate spring = PosterTemplate(
     id: 'spring',
-    name: 'Primavera',
     background: Color(0xFFEAF3DE),
     textColor: Color(0xFF27500A),
     panelColor: Color(0x99FFFFFF),
@@ -709,7 +713,7 @@ class PosterTemplateThumbnail extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              template.name,
+              template.name(context.l10n),
               style: const TextStyle(fontSize: 11),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

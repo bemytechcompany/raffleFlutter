@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fill_or_scroll.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
 import '../../domain/entities/giveaway.dart';
 import '../bloc/giveaway_bloc.dart';
@@ -59,20 +61,19 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Reiniciar Sorteo'),
-        content: const Text(
-          'Se borrarán los ganadores, los premios y la preselección. '
-          'Los participantes se conservan.',
+        title: Text(context.l10n.giveawayResetTitle),
+        content: Text(
+          context.l10n.giveawayResetConfirm,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Reiniciar'),
+            child: Text(context.l10n.giveawayReset),
           ),
         ],
       ),
@@ -105,7 +106,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
           IconButton(
             onPressed: _openEditPage,
             icon: const Icon(Icons.edit, color: AppColors.primary),
-            tooltip: 'Editar Sorteo',
+            tooltip: context.l10n.giveawayEdit,
           ),
           IconButton(
             onPressed: () => _showAddParticipantDialog(context),
@@ -113,7 +114,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
               Icons.person_add,
               color: AppColors.primary,
             ),
-            tooltip: 'Nuevo Participante',
+            tooltip: context.l10n.participantNew,
           ),
         ],
       ),
@@ -124,8 +125,8 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
             _showWinnerDialog(context, state.winner.name, state.winner.contact,
                 state.winner.award);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('🏆 ¡Ganador seleccionado exitosamente!'),
+              SnackBar(
+                content: Text(context.l10n.giveawayWinnerSelected),
                 backgroundColor: AppColors.buttonGreenBorder,
               ),
             );
@@ -138,9 +139,8 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
 
           return Padding(
             padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+            child: FillOrScroll(
+              header: [
                 GiveawayDescriptionWidget(description: _giveaway.description),
                 const SizedBox(height: 16),
                 GiveawayStatsWidget(giveawayId: _giveawayId),
@@ -149,10 +149,10 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        "Participantes",
-                        style: TextStyle(
+                        context.l10n.giveawayStatParticipants,
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -162,7 +162,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
                       TextButton.icon(
                         onPressed: _confirmReset,
                         icon: const Icon(Icons.restart_alt, size: 18),
-                        label: const Text('Reiniciar'),
+                        label: Text(context.l10n.giveawayReset),
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.redAccent,
                         ),
@@ -170,64 +170,66 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border:
-                          Border.all(color: Colors.grey.shade200, width: 0.5),
-                      borderRadius: BorderRadius.circular(10),
-                      color: Colors.grey.shade50.withValues(alpha: 0.05),
-                    ),
-                    child: ParticipantListWidget(giveawayId: _giveawayId),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: PreselectParticipantsButton(
-                        onPreselect: (count) {
-                          context.read<ParticipantBloc>().add(
-                                PreselectParticipantsEvent(
-                                  giveawayId: _giveawayId,
-                                  count: count,
-                                ),
-                              );
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  '🎯 Se preseleccionaron $count participantes'),
-                              backgroundColor: Colors.blueAccent,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          context.read<ParticipantBloc>().add(
-                                DrawWinnerEvent(giveawayId: _giveawayId),
-                              );
-                        },
-                        icon: const Icon(Icons.casino),
-                        label: const Text('Sortear Ganador'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.buttonGreenBackground,
-                          foregroundColor: AppColors.buttonGreenForeground,
-                          side: const BorderSide(
-                              color: AppColors.buttonGreenBorder),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ],
+              body: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade200, width: 0.5),
+                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.grey.shade50.withValues(alpha: 0.05),
+                ),
+                child: ParticipantListWidget(giveawayId: _giveawayId),
+              ),
             ),
           );
         },
+      ),
+      // Fuera del cuerpo: al abrir el teclado este se encoge, y los botones
+      // se quedan detrás en vez de quitarle sitio a la lista.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: PreselectParticipantsButton(
+                  onPreselect: (count) {
+                    context.read<ParticipantBloc>().add(
+                          PreselectParticipantsEvent(
+                            giveawayId: _giveawayId,
+                            count: count,
+                          ),
+                        );
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(context.l10n.giveawayPreselected(count)),
+                        backgroundColor: Colors.blueAccent,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    context.read<ParticipantBloc>().add(
+                          DrawWinnerEvent(giveawayId: _giveawayId),
+                        );
+                  },
+                  icon: const Icon(Icons.casino),
+                  label: Text(context.l10n.giveawayDrawWinner),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.buttonGreenBackground,
+                    foregroundColor: AppColors.buttonGreenForeground,
+                    side: const BorderSide(color: AppColors.buttonGreenBorder),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -239,26 +241,26 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
 
     switch (award?.toLowerCase()) {
       case 'oro':
-        awardTitle = '🏆 Ganador de Oro';
+        awardTitle = context.l10n.giveawayAwardGold;
         awardIcon =
             const Icon(Icons.emoji_events, color: Colors.amber, size: 48);
         break;
       case 'plata':
-        awardTitle = '🥈 Ganador de Plata';
+        awardTitle = context.l10n.giveawayAwardSilver;
         awardIcon =
             const Icon(Icons.emoji_events, color: Colors.grey, size: 48);
         break;
       case 'bronce':
-        awardTitle = '🥉 Ganador de Bronce';
+        awardTitle = context.l10n.giveawayAwardBronze;
         awardIcon =
             const Icon(Icons.emoji_events, color: Colors.brown, size: 48);
         break;
       case 'reconocimiento':
-        awardTitle = '🎖️ Reconocimiento Especial';
+        awardTitle = context.l10n.giveawayAwardSpecial;
         awardIcon = const Icon(Icons.star, color: Colors.blueAccent, size: 48);
         break;
       default:
-        awardTitle = '🎉 ¡Ganador!';
+        awardTitle = context.l10n.giveawayAwardWinner;
         awardIcon =
             const Icon(Icons.emoji_events, color: AppColors.primary, size: 48);
     }
@@ -294,7 +296,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
         ),
         actions: [
           TextButton(
-            child: const Text('Cerrar'),
+            child: Text(context.l10n.close),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
@@ -313,10 +315,11 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          '👤 Agregar Participante',
+        title: Text(
+          context.l10n.participantAddTitle,
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        scrollable: true,
         content: KeyboardDismissible(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -324,7 +327,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
               TextField(
                 controller: nameController,
                 decoration: InputDecoration(
-                  labelText: 'Nombre',
+                  labelText: context.l10n.name,
                   prefixIcon: const Icon(Icons.person),
                   filled: true,
                   fillColor: Colors.greenAccent.shade100.withValues(alpha: 0.3),
@@ -338,7 +341,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
               TextField(
                 controller: contactController,
                 decoration: InputDecoration(
-                  labelText: 'Contacto',
+                  labelText: context.l10n.contact,
                   prefixIcon: const Icon(Icons.phone),
                   filled: true,
                   fillColor: Colors.greenAccent.shade100.withValues(alpha: 0.3),
@@ -354,7 +357,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton.icon(
             onPressed: () {
@@ -364,8 +367,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
               if (name.isEmpty || contact.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content:
-                        const Text('⚠️ Por favor completa todos los campos'),
+                    content: Text(context.l10n.participantFieldsRequired),
                     backgroundColor: Colors.red.shade400,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
@@ -384,7 +386,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
                 Navigator.pop(dialogContext);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: const Text('✅ Participante agregado exitosamente'),
+                    content: Text(context.l10n.participantAdded),
                     backgroundColor: AppColors.buttonGreenBorder,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
@@ -395,7 +397,7 @@ class _GiveawayDetailsPageState extends State<GiveawayDetailsPage> {
               }
             },
             icon: const Icon(Icons.check),
-            label: const Text('Agregar'),
+            label: Text(context.l10n.add),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.buttonGreenBackground,
               foregroundColor: AppColors.buttonGreenForeground,

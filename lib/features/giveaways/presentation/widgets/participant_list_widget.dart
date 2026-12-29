@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/app_error.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../domain/entities/participant.dart';
 import '../bloc/participant_bloc.dart';
 
@@ -37,9 +39,10 @@ class ParticipantListWidget extends StatelessWidget {
                 _buildParticipantItem(context, participants[index]),
           );
         } else if (state is ParticipantError) {
-          return Center(child: Text('❌ ${state.message}'));
+          return Center(
+              child: Text('❌ ${describeError(context.l10n, state.message)}'));
         } else {
-          return const Center(child: Text('No hay participantes aún.'));
+          return Center(child: Text(context.l10n.participantEmpty));
         }
       },
     );

@@ -12,23 +12,42 @@ class Money {
   /// Centavos por unidad monetaria.
   static const int minorPerUnit = 100;
 
-  static final NumberFormat _currencyFormat = NumberFormat.currency(
-    symbol: '\$',
-    decimalDigits: 2,
-    locale: 'es',
-  );
+  /// `Intl.defaultLocale` lo fija la app con el idioma en uso (ver `MyApp`).
+  static String get _locale => Intl.defaultLocale ?? 'es';
 
-  /// Formatea un importe en unidades mínimas: `150000` → `$1.500,00`.
+  static final Map<String, NumberFormat> _formats = {};
+
+  /// Formatea un importe en unidades mínimas: `150000` → `1.500,00 $` en
+  /// español y `$1,500.00` en inglés.
   static String format(int minorUnits) {
-    return _currencyFormat.format(minorUnits / minorPerUnit);
+    final locale = _locale;
+    final format = _formats[locale] ??= NumberFormat.currency(
+      symbol: '\$',
+      decimalDigits: 2,
+      locale: locale,
+    );
+    return format.format(minorUnits / minorPerUnit);
   }
+
+  /// Importe con separador de miles: `10.000`, `1.500,50`, `10,000` o
+  /// `1,500.50`. No empieza por cero: `0.500` no son miles.
+  static final RegExp _thousands = RegExp(
+    r'^[1-9]\d{0,2}(?:(?:\.\d{3})+(?:,\d{1,2})?|(?:,\d{3})+(?:\.\d{1,2})?)$',
+  );
 
   /// Convierte lo que escribe el usuario a unidades mínimas.
   ///
-  /// Acepta coma o punto como separador decimal. Devuelve `null` si el texto
-  /// no es un número válido, para que el validador del formulario decida.
+  /// Acepta coma o punto, como decimal o como miles. Ningún precio lleva tres
+  /// decimales, así que tres cifras tras el separador son miles en cualquier
+  /// idioma: `10.000` es diez mil, no diez. Devuelve `null` si el texto no es
+  /// un número válido, para que el validador del formulario decida.
   static int? tryParse(String input) {
-    final normalized = input.trim().replaceAll(',', '.');
+    var text = input.trim();
+    if (_thousands.hasMatch(text)) {
+      // El primer separador es el de miles; el otro, si está, el decimal.
+      text = text.replaceAll(text[text.indexOf(RegExp('[.,]'))], '');
+    }
+    final normalized = text.replaceAll(',', '.');
     if (normalized.isEmpty) return null;
 
     final value = double.tryParse(normalized);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../../promo/castevo_banner.dart';
 import '../../../promo/promo_links.dart';
 import '../../domain/entities/giveaway.dart';
@@ -41,20 +42,19 @@ class _GiveawaysListPageState extends State<GiveawaysListPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminar Sorteo'),
+        title: Text(context.l10n.giveawayDelete),
         content: Text(
-          '¿Seguro que quieres eliminar "${giveaway.name}"? '
-          'Se borrarán también sus participantes y no se puede deshacer.',
+          context.l10n.giveawayDeleteConfirm(giveaway.name),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Eliminar'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -84,8 +84,8 @@ class _GiveawaysListPageState extends State<GiveawaysListPage> {
                   return const Center(child: CircularProgressIndicator());
                 } else if (state is GiveawayLoaded) {
                   if (state.giveaways.isEmpty) {
-                    return const Center(
-                      child: Text('No hay sorteos todavía.'),
+                    return Center(
+                      child: Text(context.l10n.giveawayEmpty),
                     );
                   }
 

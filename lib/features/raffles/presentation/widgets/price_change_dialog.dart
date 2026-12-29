@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:raffle/core/money/money.dart';
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/entities/ticket_counts.dart';
 
@@ -43,19 +44,18 @@ class PriceChangeDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final count = committed.count;
     final oldPrice = committed.uniformPriceMinor;
     final newPrice = Money.format(newPriceMinor);
-    final what = count == 1
-        ? '1 número vendido o apartado'
-        : '$count números vendidos o apartados';
+    final what = l10n.priceChangeCommitted(count);
     // Si ya se habían vendido a precios distintos no hay uno solo que citar.
     final question = oldPrice == null
-        ? 'Ya hay $what a precios anteriores. ¿A qué precio quedan?'
-        : 'Ya hay $what a ${Money.format(oldPrice)}. ¿A qué precio quedan?';
+        ? l10n.priceChangeQuestionMixed(what)
+        : l10n.priceChangeQuestion(what, Money.format(oldPrice));
 
     return AlertDialog(
-      title: const Text('Cambiar el precio'),
+      title: Text(l10n.priceChangeTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -68,17 +68,15 @@ class PriceChangeDialog extends StatelessWidget {
             _OptionButton(
               primary: true,
               title: oldPrice == null
-                  ? 'Mantener sus precios'
-                  : 'Mantener ${Money.format(oldPrice)}',
-              detail: 'Recomendado. Solo las ventas nuevas usan $newPrice.',
+                  ? l10n.priceChangeKeepMixed
+                  : l10n.priceChangeKeep(Money.format(oldPrice)),
+              detail: l10n.priceChangeKeepHint(newPrice),
               onPressed: () => Navigator.pop(context, PriceChangeChoice.keep),
             ),
             const SizedBox(height: 8),
             _OptionButton(
-              title:
-                  count == 1 ? 'Pasarlo a $newPrice' : 'Pasar todos a $newPrice',
-              detail: 'Si el precio anterior fue un error. '
-                  'También cambia lo ya cobrado y apartado.',
+              title: l10n.priceChangeApply(count, newPrice),
+              detail: l10n.priceChangeApplyHint,
               onPressed: () =>
                   Navigator.pop(context, PriceChangeChoice.repriceAll),
             ),
@@ -88,7 +86,7 @@ class PriceChangeDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(l10n.cancel),
         ),
       ],
     );

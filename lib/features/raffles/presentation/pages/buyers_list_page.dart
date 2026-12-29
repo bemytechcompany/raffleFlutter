@@ -10,6 +10,7 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/export/ticket_export.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 class BuyersListPage extends StatefulWidget {
   final Raffle raffle;
@@ -117,7 +118,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
       if (!mounted) return;
       setState(() => _loadingAvailable = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudieron cargar los disponibles: $e')),
+        SnackBar(content: Text(context.l10n.buyersLoadAvailableError('$e'))),
       );
     }
   }
@@ -142,7 +143,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
   }
 
   Widget _buildPagination() {
-    final itemLabel = _showingAvailable ? 'Números' : 'Compradores';
+    final itemLabel = _showingAvailable ? context.l10n.numbers : context.l10n.buyers;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -155,7 +156,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                 children: [
                   // Indicador de página actual
                   Text(
-                    'Página $_currentPage de $_totalPages',
+                    context.l10n.pageOf(_currentPage, _totalPages),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -171,7 +172,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                           onPressed:
                               _currentPage > 1 ? () => _goToPage(1) : null,
                           icon: const Icon(Icons.first_page),
-                          tooltip: 'Primera página',
+                          tooltip: context.l10n.firstPage,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -183,7 +184,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                             ? () => _goToPage(_currentPage - 1)
                             : null,
                         icon: const Icon(Icons.chevron_left),
-                        tooltip: 'Página anterior',
+                        tooltip: context.l10n.previousPage,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -230,7 +231,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                             ? () => _goToPage(_currentPage + 1)
                             : null,
                         icon: const Icon(Icons.chevron_right),
-                        tooltip: 'Página siguiente',
+                        tooltip: context.l10n.nextPage,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -243,7 +244,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
                               ? () => _goToPage(_totalPages)
                               : null,
                           icon: const Icon(Icons.last_page),
-                          tooltip: 'Última página',
+                          tooltip: context.l10n.lastPage,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -264,13 +265,13 @@ class _BuyersListPageState extends State<BuyersListPage> {
   String _getSearchHint() {
     switch (_searchFilter) {
       case 'number':
-        return 'Buscar por número';
+        return context.l10n.buyersSearchNumber;
       case 'name':
-        return 'Buscar por nombre';
+        return context.l10n.buyersSearchName;
       case 'contact':
-        return 'Buscar por contacto';
+        return context.l10n.buyersSearchContact;
       default:
-        return 'Buscar por número, nombre o contacto';
+        return context.l10n.buyersSearchAny;
     }
   }
 
@@ -285,8 +286,9 @@ class _BuyersListPageState extends State<BuyersListPage> {
     }
   }
 
-  Future<String> _getExportPath(String extension, DateTime now) async {
-    final prefix = _showingAvailable ? 'disponibles' : 'compradores';
+  Future<String> _getExportPath(
+      AppLocalizations l10n, String extension, DateTime now) async {
+    final prefix = _showingAvailable ? l10n.exportFileAvailable : l10n.exportFileBuyers;
     final timestamp = DateFormat('dd-MM-yyyy_HH-mm').format(now);
     final fileName = '${prefix}_${widget.raffle.name}_$timestamp.$extension'
         .replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
@@ -302,6 +304,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
 
   /// Exporta exactamente lo que se ve: el filtro de estado y la búsqueda.
   Future<void> _export(_ExportFormat format) async {
+    final l10n = context.l10n;
     final label = format == _ExportFormat.pdf
         ? 'PDF'
         : format == _ExportFormat.excel
@@ -314,7 +317,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
     if (_loadingAvailable) return;
     if (_filteredTickets.isEmpty) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('No hay números para exportar con este filtro')),
+        SnackBar(content: Text(l10n.exportNothing)),
       );
       return;
     }
@@ -323,6 +326,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
       final now = DateTime.now();
       final onlyAvailable = _showingAvailable;
       final table = TicketExportTable.fromTickets(
+        l10n,
         widget.raffle,
         _filteredTickets,
         onlyAvailable: onlyAvailable,
@@ -333,6 +337,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
       final String mimeType;
       if (format == _ExportFormat.pdf) {
         bytes = await buildTicketsPdf(
+          l10n: l10n,
           raffle: widget.raffle,
           tickets: _filteredTickets,
           onlyAvailable: onlyAvailable,
@@ -343,7 +348,8 @@ class _BuyersListPageState extends State<BuyersListPage> {
       } else if (format == _ExportFormat.excel) {
         bytes = buildTicketsExcel(
           table,
-          sheetName: onlyAvailable ? 'Disponibles' : 'Compradores',
+          sheetName:
+              onlyAvailable ? l10n.statusAvailablePlural : l10n.buyers,
         );
         extension = 'xlsx';
         mimeType =
@@ -354,9 +360,9 @@ class _BuyersListPageState extends State<BuyersListPage> {
         mimeType = 'text/csv';
       }
 
-      final file = File(await _getExportPath(extension, now));
+      final file = File(await _getExportPath(l10n, extension, now));
       await file.writeAsBytes(bytes);
-      final title = onlyAvailable ? 'Números disponibles' : 'Lista de Compradores';
+      final title = onlyAvailable ? l10n.availableNumbers : l10n.buyersListTitle;
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: mimeType)],
@@ -366,7 +372,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Error al exportar $label: $e')),
+        SnackBar(content: Text(l10n.exportFormatError(label, '$e'))),
       );
     }
   }
@@ -394,7 +400,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
         ),
       ),
       title: Text(
-        hasBuyer ? ticket.buyerName! : 'Sin comprador',
+        hasBuyer ? ticket.buyerName! : context.l10n.buyersNoBuyer,
         style: TextStyle(
           color: hasBuyer ? AppColors.text : AppColors.textSecondary,
           fontWeight: FontWeight.w500,
@@ -405,7 +411,7 @@ class _BuyersListPageState extends State<BuyersListPage> {
           : null,
       trailing: Chip(
         label: Text(
-          ticketStatusLabel(ticket.status),
+          ticketStatusLabel(context.l10n, ticket.status),
           style: const TextStyle(
             // Negro: el blanco sobre estos colores quedaba por debajo de 3:1.
             color: AppColors.textBlack,
@@ -419,9 +425,9 @@ class _BuyersListPageState extends State<BuyersListPage> {
 
   Widget _buildList() {
     if (_loadingAvailable) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
-          semanticsLabel: 'Cargando números disponibles',
+          semanticsLabel: context.l10n.buyersLoadingAvailable,
         ),
       );
     }
@@ -431,10 +437,10 @@ class _BuyersListPageState extends State<BuyersListPage> {
           padding: const EdgeInsets.all(24),
           child: Text(
             _searchQuery.trim().isNotEmpty
-                ? 'Sin resultados para la búsqueda'
+                ? context.l10n.buyersNoResults
                 : _showingAvailable
-                    ? 'No hay números disponibles'
-                    : 'No hay compradores con este filtro',
+                    ? context.l10n.buyersNoAvailable
+                    : context.l10n.buyersNoneWithFilter,
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.textSecondary),
           ),
@@ -454,25 +460,25 @@ class _BuyersListPageState extends State<BuyersListPage> {
       appBar: AppBar(
         backgroundColor: AppColors.backgroundCard,
         foregroundColor: AppColors.text,
-        title: const Text('Lista de Compradores'),
+        title: Text(context.l10n.buyersListTitle),
         actions: [
           PopupMenuButton<_ExportFormat>(
             // Sin tooltip, TalkBack lo anunciaba como «Mostrar menú».
-            tooltip: 'Exportar lista',
+            tooltip: context.l10n.exportList,
             icon: const Icon(Icons.file_download),
             onSelected: _export,
-            itemBuilder: (context) => const [
+            itemBuilder: (context) => [
               PopupMenuItem(
                 value: _ExportFormat.pdf,
-                child: Text('Exportar PDF'),
+                child: Text(context.l10n.exportAs('PDF')),
               ),
               PopupMenuItem(
                 value: _ExportFormat.excel,
-                child: Text('Exportar Excel'),
+                child: Text(context.l10n.exportAs('Excel')),
               ),
               PopupMenuItem(
                 value: _ExportFormat.csv,
-                child: Text('Exportar CSV'),
+                child: Text(context.l10n.exportAs('CSV')),
               ),
             ],
           ),
@@ -545,22 +551,22 @@ class _BuyersListPageState extends State<BuyersListPage> {
                                 _filterTickets();
                               });
                             },
-                            items: const [
+                            items: [
                               DropdownMenuItem(
                                 value: 'all',
-                                child: Text('Todo', style: TextStyle(color: AppColors.text)),
+                                child: Text(context.l10n.buyersFilterAny, style: TextStyle(color: AppColors.text)),
                               ),
                               DropdownMenuItem(
                                 value: 'number',
-                                child: Text('Número', style: TextStyle(color: AppColors.text)),
+                                child: Text(context.l10n.number, style: TextStyle(color: AppColors.text)),
                               ),
                               DropdownMenuItem(
                                 value: 'name',
-                                child: Text('Nombre', style: TextStyle(color: AppColors.text)),
+                                child: Text(context.l10n.name, style: TextStyle(color: AppColors.text)),
                               ),
                               DropdownMenuItem(
                                 value: 'contact',
-                                child: Text('Contacto', style: TextStyle(color: AppColors.text)),
+                                child: Text(context.l10n.contact, style: TextStyle(color: AppColors.text)),
                               ),
                             ],
                           ),
@@ -588,22 +594,22 @@ class _BuyersListPageState extends State<BuyersListPage> {
                             selectedForegroundColor: AppColors.buttonGreenForeground,
                             side: const BorderSide(color: AppColors.border),
                           ),
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: 'all',
-                              label: Text('Todos'),
+                              label: Text(context.l10n.buyersFilterAll),
                             ),
                             ButtonSegment(
                               value: 'sold',
-                              label: Text('Vendidos'),
+                              label: Text(context.l10n.statusSoldPlural),
                             ),
                             ButtonSegment(
                               value: 'reserved',
-                              label: Text('Reservados'),
+                              label: Text(context.l10n.statusReservedPlural),
                             ),
                             ButtonSegment(
                               value: 'available',
-                              label: Text('Disponibles'),
+                              label: Text(context.l10n.statusAvailablePlural),
                             ),
                           ],
                           selected: {_statusFilter},

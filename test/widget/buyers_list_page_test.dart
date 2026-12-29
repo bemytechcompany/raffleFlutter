@@ -5,6 +5,8 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/pages/buyers_list_page.dart';
 
+import '../helpers/l10n.dart';
+
 Raffle buildRaffle() {
   final date = DateTime(2026, 1, 1);
   return Raffle(
@@ -22,7 +24,8 @@ Raffle buildRaffle() {
   );
 }
 
-Ticket ticket(int number, String status, {String? name, String? contact}) => Ticket(
+Ticket ticket(int number, String status, {String? name, String? contact}) =>
+    Ticket(
       id: number + 1,
       raffleId: 1,
       number: number,
@@ -46,6 +49,9 @@ void main() {
     loads = 0;
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: BuyersListPage(
           raffle: buildRaffle(),
           tickets: allTickets.where((t) => t.buyerName != null).toList(),
@@ -58,7 +64,8 @@ void main() {
     );
   }
 
-  testWidgets('el botón de exportar tiene nombre para TalkBack y ofrece PDF, Excel y CSV',
+  testWidgets(
+      'el botón de exportar tiene nombre para TalkBack y ofrece PDF, Excel y CSV',
       (tester) async {
     await pumpPage(tester);
 
@@ -80,7 +87,8 @@ void main() {
     expect(find.text('Luis Pérez'), findsOneWidget);
     expect(find.text('00'), findsOneWidget);
     expect(find.text('Sin comprador'), findsNothing);
-    expect(loads, 0, reason: 'los disponibles no se piden hasta elegir el filtro');
+    expect(loads, 0,
+        reason: 'los disponibles no se piden hasta elegir el filtro');
   });
 
   testWidgets('el filtro Disponibles carga y muestra solo los números libres',
@@ -121,6 +129,7 @@ void main() {
     await tester.tap(find.text('Exportar CSV'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No hay números para exportar con este filtro'), findsOneWidget);
+    expect(find.text('No hay números para exportar con este filtro'),
+        findsOneWidget);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Explicación previa al permiso de notificaciones del sistema.
 ///
@@ -16,16 +17,14 @@ Future<bool> showNotificationRationale(BuildContext context) async {
     barrierDismissible: false,
     builder: (dialogContext) => AlertDialog(
       icon: const Icon(Icons.notifications_active_outlined),
-      title: const Text('¿Te avisamos el día del sorteo?'),
-      content: const Text(
-        'Te recordamos el día anterior y el día del sorteo, las reservas sin '
-        'pagar y las rifas que se queden sin número ganador. Puedes '
-        'cambiarlo cuando quieras en Ajustes.',
+      title: Text(context.l10n.alertRationaleTitle),
+      content: Text(
+        context.l10n.alertRationaleBody,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('Ahora no'),
+          child: Text(context.l10n.alertRationaleLater),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(dialogContext, true),
@@ -33,7 +32,7 @@ Future<bool> showNotificationRationale(BuildContext context) async {
             backgroundColor: AppColors.buttonGreenBackground,
             foregroundColor: AppColors.buttonGreenForeground,
           ),
-          child: const Text('Activar'),
+          child: Text(context.l10n.alertRationaleEnable),
         ),
       ],
     ),

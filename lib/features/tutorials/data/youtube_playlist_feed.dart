@@ -111,27 +111,3 @@ List<TutorialVideo> parsePlaylistFeed(String body) {
   }
   return videos;
 }
-
-const _months = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-/// "17 de diciembre de 2026", en la hora del teléfono.
-///
-/// El mes va en letras para que TalkBack lo lea como fecha y no como
-/// "diecisiete barra doce".
-String formatTutorialDate(DateTime date) {
-  final local = date.toLocal();
-  return '${local.day} de ${_months[local.month - 1]} de ${local.year}';
-}

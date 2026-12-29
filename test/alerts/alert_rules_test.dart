@@ -5,13 +5,15 @@ import 'package:raffle/features/alerts/domain/alert_rules.dart';
 import 'package:raffle/features/alerts/domain/alert_settings.dart';
 import 'package:raffle/features/alerts/domain/app_alert.dart';
 
+import '../helpers/l10n.dart';
 import 'alert_fakes.dart';
 
 List<AppAlert> build(
   AlertData data, {
   AlertSettings settings = AlertSettings.defaults,
 }) {
-  return buildAlerts(now: fixedNow, data: data, settings: settings);
+  return buildAlerts(
+      now: fixedNow, data: data, settings: settings, l10n: l10nEs);
 }
 
 List<AppAlert> activeOf(List<AppAlert> alerts, [AlertType? type]) => alerts

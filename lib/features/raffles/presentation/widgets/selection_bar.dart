@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:raffle/core/money/money.dart';
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/entities/raffle.dart';
 import '../../domain/entities/ticket.dart';
@@ -43,21 +44,26 @@ class SelectionBar extends StatelessWidget {
     final prices = tickets.map(raffle.priceOf).toList();
     final total = prices.fold<int>(0, (sum, price) => sum + price);
     final unitPrice = prices.toSet().length == 1 ? prices.first : null;
-    final noun = count == 1 ? 'número' : 'números';
+    final l10n = context.l10n;
+    final noun = l10n.numberCount(count);
 
     final summary = count == 0
-        ? 'Toca los números para seleccionarlos'
-        : shortNumberList(numbers, format);
+        ? l10n.selectionHint
+        : shortNumberList(l10n, numbers, format);
     final totalText = unitPrice == null
-        ? '$count $noun = ${Money.format(total)}'
-        : '$count $noun × ${Money.format(unitPrice)} = ${Money.format(total)}';
+        ? l10n.selectionTotalMixed(noun, Money.format(total))
+        : l10n.selectionTotal(
+            noun, Money.format(unitPrice), Money.format(total));
     // Lo que anuncia TalkBack cada vez que cambia la selección: «40 a 45» se
     // entiende mejor hablado que «40–45».
     final spoken = count == 0
         ? summary
-        : '${selectionTitle(count)}: '
-            '${shortNumberList(numbers, format, separator: ' a ')}. '
-            'Total ${Money.format(total)}';
+        : l10n.selectionSemantics(
+            l10n.selectionTitle(count),
+            shortNumberList(l10n, numbers, format,
+                separator: ' ${l10n.rangeTo} '),
+            Money.format(total),
+          );
 
     return Material(
       color: AppColors.backgroundCard,
@@ -105,7 +111,7 @@ class SelectionBar extends StatelessWidget {
                   alignment: WrapAlignment.end,
                   spacing: 8,
                   runSpacing: 8,
-                  children: _actions(),
+                  children: _actions(l10n),
                 ),
               ],
             ],
@@ -115,23 +121,23 @@ class SelectionBar extends StatelessWidget {
     );
   }
 
-  List<Widget> _actions() {
+  List<Widget> _actions(AppLocalizations l10n) {
     switch (classifySelection(tickets)) {
       case SelectionKind.empty:
         return const [];
       case SelectionKind.allAvailable:
-        return [_primary('Asignar a comprador', Icons.person_add, onAssign)];
+        return [_primary(l10n.selectionAssign, Icons.person_add, onAssign)];
       case SelectionKind.sameBuyer:
         return [
-          _primary('Enviar boleto', Icons.send, onSendTicket),
+          _primary(l10n.selectionSendTicket, Icons.send, onSendTicket),
           if (tickets.any((t) => t.status == 'reserved'))
-            _secondary('Marcar pagados', Icons.paid, onMarkPaid),
-          _secondary('Liberar', Icons.remove_circle_outline, onRelease),
+            _secondary(l10n.selectionMarkPaid, Icons.paid, onMarkPaid),
+          _secondary(l10n.selectionRelease, Icons.remove_circle_outline, onRelease),
         ];
       case SelectionKind.mixed:
         return [
-          _primary('Asignar a comprador', Icons.person_add, onAssign),
-          _secondary('Liberar', Icons.remove_circle_outline, onRelease),
+          _primary(l10n.selectionAssign, Icons.person_add, onAssign),
+          _secondary(l10n.selectionRelease, Icons.remove_circle_outline, onRelease),
         ];
     }
   }

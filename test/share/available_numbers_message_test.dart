@@ -4,6 +4,8 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/share/available_numbers_message.dart';
 
+import '../helpers/l10n.dart';
+
 Raffle buildRaffle({String gameType = 'lottery'}) {
   final date = DateTime(2026, 12, 24);
   return Raffle(
@@ -30,17 +32,19 @@ void main() {
   group('compressNumberRanges', () {
     test('resume los tramos de tres o más números seguidos', () {
       expect(
-        compressNumberRanges([1, 3, 5, 6, 7, 8, 9, 12], twoDigits),
+        compressNumberRanges([1, 3, 5, 6, 7, 8, 9, 12], twoDigits,
+            separator: ' a '),
         '01, 03, 05 a 09, 12',
       );
     });
 
     test('dos números seguidos no se resumen', () {
-      expect(compressNumberRanges([1, 2, 4], twoDigits), '01, 02, 04');
+      expect(compressNumberRanges([1, 2, 4], twoDigits, separator: ' a '),
+          '01, 02, 04');
     });
 
     test('sin números, texto vacío', () {
-      expect(compressNumberRanges(const [], twoDigits), '');
+      expect(compressNumberRanges(const [], twoDigits, separator: ' a '), '');
     });
   });
 
@@ -55,7 +59,8 @@ void main() {
     ];
 
     test('rifa de lotería con números libres', () {
-      final message = buildAvailableNumbersMessage(buildRaffle(), tickets);
+      final message =
+          buildAvailableNumbersMessage(l10nEs, buildRaffle(), tickets);
 
       expect(
         message,
@@ -71,7 +76,7 @@ void main() {
 
     test('lotería con todos libres: el rango desde 00, no "100 de 100"', () {
       final all = [for (var n = 0; n < 100; n++) ticket(n, 'available')];
-      final message = buildAvailableNumbersMessage(buildRaffle(), all);
+      final message = buildAvailableNumbersMessage(l10nEs, buildRaffle(), all);
 
       expect(message,
           endsWith('Todos los números están disponibles: del 00 al 99.'));
@@ -80,8 +85,8 @@ void main() {
 
     test('rifa de la app con todos libres: del 1 al 100', () {
       final all = [for (var n = 1; n <= 100; n++) ticket(n, 'available')];
-      final message =
-          buildAvailableNumbersMessage(buildRaffle(gameType: 'app'), all);
+      final message = buildAvailableNumbersMessage(
+          l10nEs, buildRaffle(gameType: 'app'), all);
 
       expect(message,
           endsWith('Todos los números están disponibles: del 1 al 100.'));
@@ -92,8 +97,8 @@ void main() {
         for (var n = 0; n < 100; n++)
           ticket(n, n < 5 ? 'sold' : (n < 7 ? 'reserved' : 'available')),
       ];
-      final message =
-          buildAvailableNumbersMessage(buildRaffle(gameType: 'app'), many);
+      final message = buildAvailableNumbersMessage(
+          l10nEs, buildRaffle(gameType: 'app'), many);
 
       expect(message, contains('Quedan 93 números disponibles:'));
       expect(message, isNot(contains('100')));
@@ -101,6 +106,7 @@ void main() {
 
     test('un solo número libre va en singular', () {
       final message = buildAvailableNumbersMessage(
+        l10nEs,
         buildRaffle(),
         [ticket(0, 'sold'), ticket(1, 'available')],
       );
@@ -109,8 +115,8 @@ void main() {
     });
 
     test('la rifa que se juega en la app no menciona lotería', () {
-      final message =
-          buildAvailableNumbersMessage(buildRaffle(gameType: 'app'), tickets);
+      final message = buildAvailableNumbersMessage(
+          l10nEs, buildRaffle(gameType: 'app'), tickets);
 
       expect(message, isNot(contains('Juega con')));
       expect(message, endsWith('1 al 4'));
@@ -118,6 +124,7 @@ void main() {
 
     test('agrega el mensaje personalizado al final', () {
       final message = buildAvailableNumbersMessage(
+        l10nEs,
         buildRaffle(),
         tickets,
         note: '  Escríbeme para apartar el tuyo  ',
@@ -128,6 +135,7 @@ void main() {
 
     test('avisa cuando ya no quedan números', () {
       final message = buildAvailableNumbersMessage(
+        l10nEs,
         buildRaffle(),
         [ticket(0, 'sold'), ticket(1, 'reserved')],
       );

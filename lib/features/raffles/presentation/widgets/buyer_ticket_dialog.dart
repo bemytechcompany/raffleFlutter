@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/entities/raffle.dart';
 import '../../domain/entities/ticket.dart';
@@ -30,7 +31,9 @@ Future<void> showBuyerTicketDialog(
               children: [
                 Expanded(
                   child: Text(
-                    buyer.isEmpty ? 'Boleto' : 'Boleto de $buyer',
+                    buyer.isEmpty
+                        ? context.l10n.ticketGeneric
+                        : context.l10n.ticketOf(buyer),
                     style: const TextStyle(
                       color: AppColors.text,
                       fontSize: 18,
@@ -41,7 +44,7 @@ Future<void> showBuyerTicketDialog(
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  tooltip: 'Cerrar',
+                  tooltip: context.l10n.close,
                   icon: const Icon(Icons.close, color: AppColors.text),
                 ),
               ],

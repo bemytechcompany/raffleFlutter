@@ -5,6 +5,7 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/core/theme/app_colors.dart';
 import 'package:raffle/features/raffles/domain/buyer_identity.dart';
 import 'package:raffle/features/raffles/presentation/selection/number_list_parser.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import 'buyer_name_field.dart';
 import 'buyer_ticket_dialog.dart';
 import 'ticket_export_widget.dart';
@@ -163,6 +164,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
     final count = tickets.length;
     final name = (_ticket?.buyerName ?? '').trim();
     final numbers = shortNumberList(
+      context.l10n,
       tickets.map((t) => t.number).toList(),
       widget.raffle.formatTicketNumber,
     );
@@ -180,8 +182,11 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${name.isEmpty ? 'Este comprador' : name} tiene $count números: '
-            '$numbers',
+            context.l10n.ticketBuyerHas(
+              name.isEmpty ? context.l10n.ticketThisBuyer : name,
+              count,
+              numbers,
+            ),
             style: TextStyle(
               color: AppColors.text,
               fontWeight: FontWeight.bold,
@@ -196,7 +201,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
               tickets: tickets,
             ),
             icon: const Icon(Icons.confirmation_number),
-            label: Text('Enviar boleto con los $count'),
+            label: Text(context.l10n.ticketSendAll(count)),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.buttonGreenBackground,
               foregroundColor: AppColors.buttonGreenForeground,
@@ -209,7 +214,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
             OutlinedButton.icon(
               onPressed: () => onSelect(tickets),
               icon: const Icon(Icons.checklist),
-              label: const Text('Seleccionarlos'),
+              label: Text(context.l10n.ticketSelectAll),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.text,
                 side: const BorderSide(color: AppColors.textSecondary),
@@ -279,12 +284,12 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
       _errors = {};
       if (_nameCtrl.text.trim().isEmpty) {
         setState(() {
-          _errors['name'] = 'El nombre del comprador es obligatorio';
+          _errors['name'] = context.l10n.buyerNameRequired;
         });
       }
       if (_contactCtrl.text.trim().isEmpty) {
         setState(() {
-          _errors['contact'] = 'La información de contacto es obligatoria';
+          _errors['contact'] = context.l10n.buyerContactRequired;
         });
       }
       return _errors.isEmpty;
@@ -327,10 +332,10 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
     final number = widget.raffle.formatTicketNumber(updatedTicket.number);
     final buyer = updatedTicket.buyerName ?? '';
     final message = switch (_status) {
-      'sold' => 'Número $number vendido a $buyer. Ya puedes compartirlo.',
+      'sold' => context.l10n.ticketSoldMessage(number, buyer),
       'reserved' =>
-        'Número $number reservado para $buyer. Ya puedes compartirlo.',
-      _ => 'Número $number liberado.',
+        context.l10n.ticketReservedMessage(number, buyer),
+      _ => context.l10n.ticketReleasedMessage(number),
     };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -343,13 +348,13 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
   String _getButtonText() {
     switch (_status) {
       case 'sold':
-        return 'Confirmar Venta';
+        return context.l10n.ticketConfirmSale;
       case 'reserved':
-        return 'Confirmar Reserva';
+        return context.l10n.ticketConfirmReservation;
       case 'available':
-        return 'Liberar Ticket';
+        return context.l10n.ticketRelease;
       default:
-        return 'Guardar Cambios';
+        return context.l10n.saveChanges;
     }
   }
 
@@ -509,7 +514,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                     ),
                     SizedBox(width: _getSpacing(context, 12)),
                     Text(
-                      'Estado del Ticket',
+                      context.l10n.ticketStatus,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: _getFontSize(context, 16),
@@ -544,8 +549,8 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                         Expanded(
                           child: Text(
                             widget.raffle.hasWinner
-                                ? 'Esta rifa ya tiene número ganador. Solo se pueden liberar tickets, no vender ni reservar.'
-                                : 'Esta rifa no está activa. Solo se pueden liberar tickets, no vender ni reservar.',
+                                ? context.l10n.ticketLockedWinner
+                                : context.l10n.ticketLockedInactive,
                             style: TextStyle(
                               color: Colors.orange,
                               fontSize: _getFontSize(context, 13),
@@ -558,9 +563,9 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                   ),
                 ],
                 
-                _buildStatusButton('available', 'DISPONIBLE', Icons.check_circle_rounded, const Color(0xFF38A169)),
-                _buildStatusButton('reserved', 'RESERVADO', Icons.bookmark_added_rounded, const Color(0xFFFF8C00)),
-                _buildStatusButton('sold', 'VENDIDO', Icons.monetization_on_rounded, const Color(0xFFE53E3E)),
+                _buildStatusButton('available', context.l10n.ticketAvailableButton, Icons.check_circle_rounded, const Color(0xFF38A169)),
+                _buildStatusButton('reserved', context.l10n.ticketReservedButton, Icons.bookmark_added_rounded, const Color(0xFFFF8C00)),
+                _buildStatusButton('sold', context.l10n.ticketSoldButton, Icons.monetization_on_rounded, const Color(0xFFE53E3E)),
               ],
             ),
           ),
@@ -609,7 +614,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                       SizedBox(width: _getSpacing(context, 12)),
                       Expanded(
                         child: Text(
-                          'Configurar Comprador',
+                          context.l10n.ticketBuyerSetup,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: _getFontSize(context, 16),
@@ -651,7 +656,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                         fontSize: _getFontSize(context, 14),
                       ),
                       decoration: InputDecoration(
-                        labelText: 'Nombre del comprador',
+                        labelText: context.l10n.buyerName,
                         labelStyle: TextStyle(
                           fontSize: _getFontSize(context, 12),
                           color: Theme.of(context).colorScheme.primary,
@@ -718,7 +723,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                         fontSize: _getFontSize(context, 14),
                       ),
                       decoration: InputDecoration(
-                        labelText: 'Información de contacto',
+                        labelText: context.l10n.buyerContact,
                         labelStyle: TextStyle(
                           fontSize: _getFontSize(context, 12),
                           color: Theme.of(context).colorScheme.primary,
@@ -949,7 +954,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Ticket',
+                                  context.l10n.ticketTitle,
                                   style: TextStyle(
                                     fontSize: _getFontSize(context, 14),
                                     fontWeight: FontWeight.w500,
@@ -979,7 +984,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                       ),
                       child: IconButton(
                         onPressed: widget.onClose,
-                        tooltip: 'Cerrar',
+                        tooltip: context.l10n.close,
                         icon: const Icon(Icons.close_rounded, color: Colors.white),
                         iconSize: _getFontSize(context, 20),
                       ),
@@ -1033,7 +1038,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                           size: _getFontSize(context, 18),
                         ),
                       ),
-                      text: 'Vista Previa',
+                      text: context.l10n.ticketPreview,
                     ),
                     Tab(
                       icon: Container(
@@ -1047,7 +1052,7 @@ class _TicketInfoModalState extends State<TicketInfoModal> with TickerProviderSt
                           size: _getFontSize(context, 18),
                         ),
                       ),
-                      text: 'Estado del Ticket',
+                      text: context.l10n.ticketStatus,
                     ),
                   ],
                 ),

@@ -9,6 +9,7 @@ import 'package:raffle/features/raffles/presentation/bloc/details/raffle_details
 import 'package:raffle/features/raffles/presentation/bloc/details/raffle_details_state.dart';
 import 'package:raffle/features/raffles/presentation/widgets/ticket_grid.dart';
 
+import '../helpers/l10n.dart';
 import 'ticket_grid_draw_test.dart' show InMemoryRaffleRepository;
 
 /// En las rifas de lotería el ganador es el número que sale en la lotería:
@@ -55,6 +56,9 @@ Future<InMemoryRaffleRepository> pumpGrid(
 
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider.value(
         value: bloc,
         child: Scaffold(

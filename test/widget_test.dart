@@ -5,6 +5,8 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket_counts.dart';
 import 'package:raffle/features/raffles/presentation/widgets/financial_summary.dart';
 
+import 'helpers/l10n.dart';
+
 /// Rifa de prueba con los campos mínimos que exige la entidad.
 Raffle buildRaffle({required int totalTickets}) {
   final date = DateTime(2026, 1, 1);
@@ -23,7 +25,11 @@ Raffle buildRaffle({required int totalTickets}) {
   );
 }
 
-Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+Widget wrap(Widget child) => MaterialApp(
+    locale: const Locale('es'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(body: child));
 
 void main() {
   group('FinancialSummary', () {

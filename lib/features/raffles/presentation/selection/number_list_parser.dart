@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Cuántos números se pueden agregar de una vez escribiéndolos.
 ///
@@ -61,9 +62,9 @@ class NumberListParse {
 
 /// Lee una lista de números y tramos: `5, 12, 40-45`.
 ///
-/// Separan comas, punto y coma, espacios y la palabra «y»; los tramos pueden
-/// escribirse `40-45`, `40 – 45` o `40 a 45` (así los escribe el mensaje de
-/// números disponibles) y al revés (`45-40`). Los ceros a la izquierda dan
+/// Separan comas, punto y coma, espacios y las palabras «y» y «and»; los tramos
+/// pueden escribirse `40-45`, `40 – 45`, `40 a 45` o `40 to 45` (así los
+/// escribe el mensaje de números disponibles en cada idioma) y al revés (`45-40`). Los ceros a la izquierda dan
 /// igual: `05` es `5`.
 ///
 /// No genera listas enormes: los tramos se recortan contra [min] y [max] y se
@@ -76,7 +77,7 @@ NumberListParse parseNumberList(
 }) {
   var text = input.replaceAll(RegExp('[\u2013\u2014]'), '-');
   text = text.replaceAllMapped(
-    RegExp(r'(\d)\s+al?\s+(?=\d)', caseSensitive: false),
+    RegExp(r'(\d)\s+(?:al?|to)\s+(?=\d)', caseSensitive: false),
     (m) => '${m[1]}-',
   );
   text = text.replaceAll(RegExp(r'\s*-\s*'), '-');
@@ -87,7 +88,9 @@ NumberListParse parseNumberList(
   final invalid = <String>[];
 
   for (final token in text.split(RegExp(r'[\s,;]+'))) {
-    if (token.isEmpty || token.toLowerCase() == 'y') continue;
+    if (token.isEmpty || const {'y', 'and'}.contains(token.toLowerCase())) {
+      continue;
+    }
     if (single.hasMatch(token)) {
       final n = int.parse(token);
       requested.add(NumberRange(n, n));
@@ -170,6 +173,7 @@ List<NumberRange> _runs(List<int> sorted) {
 /// resume el resto, porque una selección de cientos de números no cabe en la
 /// barra ni en un aviso. [separator] permite «40 a 45» para TalkBack.
 String shortNumberList(
+  AppLocalizations l10n,
   List<int> sorted,
   String Function(int) format, {
   int maxParts = 12,
@@ -183,29 +187,31 @@ String shortNumberList(
   if (runs.length <= maxParts) return runs.map(piece).join(', ');
   final shown = runs.take(maxParts).map(piece).join(', ');
   final rest = runs.skip(maxParts).fold<int>(0, (sum, r) => sum + r.length);
-  return '$shown y $rest más';
+  return l10n.numbersAndMore(shown, rest);
 }
 
 /// «El 120 no está en esta rifa» o «No están en esta rifa: 100–105, 120».
 String describeOutOfRange(
+  AppLocalizations l10n,
   List<NumberRange> ranges,
   String Function(int) format,
 ) {
   if (ranges.isEmpty) return '';
   if (ranges.length == 1 && ranges.first.length == 1) {
-    return 'El ${format(ranges.first.start)} no está en esta rifa';
+    return l10n.numberNotInRaffle(format(ranges.first.start));
   }
   final pieces = ranges
       .map((r) => r.length == 1
           ? format(r.start)
           : '${format(r.start)}–${format(r.end)}')
       .join(', ');
-  return 'No están en esta rifa: $pieces';
+  return l10n.numbersNotInRaffle(pieces);
 }
 
 /// «4 números agregados: 05, 12, 40–41».
-String describeAddedNumbers(List<int> sorted, String Function(int) format) {
-  final count = sorted.length;
-  final noun = count == 1 ? 'número agregado' : 'números agregados';
-  return '$count $noun: ${shortNumberList(sorted, format)}';
-}
+String describeAddedNumbers(
+  AppLocalizations l10n,
+  List<int> sorted,
+  String Function(int) format,
+) =>
+    l10n.numbersAdded(sorted.length, shortNumberList(l10n, sorted, format));

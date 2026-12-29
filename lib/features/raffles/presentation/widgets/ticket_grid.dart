@@ -10,6 +10,7 @@ import 'package:raffle/core/pagination/paged.dart';
 import 'package:raffle/core/theme/app_colors.dart';
 import 'package:raffle/features/raffles/presentation/selection/number_list_parser.dart';
 import 'package:raffle/features/raffles/presentation/selection/ticket_selection.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 class TicketGrid extends StatefulWidget {
   /// Página de boletos que se está mostrando. La trae el bloc con
@@ -104,6 +105,7 @@ class _TicketGridState extends State<TicketGrid> {
   /// El sorteo lo hace la base entre todos los boletos disponibles de la rifa,
   /// no entre los de la página cargada.
   Future<void> _selectRandomTicket(BuildContext context, Raffle raffle) async {
+    final l10n = context.l10n;
     // El bloc se resuelve **antes** de abrir el diálogo, y el resultado se
     // devuelve por `Navigator.pop`. `showDialog` monta en el Navigator raíz,
     // así que el context del diálogo no desciende del `BlocProvider` de esta
@@ -117,7 +119,7 @@ class _TicketGridState extends State<TicketGrid> {
 
     if (selectedTicket == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('No hay boletos para sortear')),
+        SnackBar(content: Text(l10n.gridNoTicketsToDraw)),
       );
       return;
     }
@@ -129,16 +131,16 @@ class _TicketGridState extends State<TicketGrid> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirmar Número Ganador'),
+        title: Text(l10n.gridConfirmWinner),
         content: _WinnerSummary(
-          intro: '¿Deseas establecer este número como el ganador?',
+          intro: l10n.gridConfirmWinnerIntro,
           number: winningNumber,
           ticket: selectedTicket,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -147,7 +149,7 @@ class _TicketGridState extends State<TicketGrid> {
               foregroundColor: AppColors.buttonGreenForeground,
               side: const BorderSide(color: AppColors.buttonGreenBorder),
             ),
-            child: const Text('Confirmar'),
+            child: Text(l10n.confirm),
           ),
         ],
       ),
@@ -161,7 +163,7 @@ class _TicketGridState extends State<TicketGrid> {
     ));
     // TalkBack lee los SnackBar: así quien no ve la copa se entera igual.
     messenger.showSnackBar(
-      SnackBar(content: Text('Número ganador: $winningNumber')),
+      SnackBar(content: Text(l10n.gridWinningNumberIs(winningNumber))),
     );
   }
 
@@ -178,23 +180,23 @@ class _TicketGridState extends State<TicketGrid> {
     final reset = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Número Ganador'),
+        title: Text(context.l10n.gridWinningNumber),
         content: _WinnerSummary(
-          intro: 'El número ganador es:',
+          intro: context.l10n.gridWinningNumberIntro,
           number: raffle.winningNumber!,
           ticket: ticket,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cerrar'),
+            child: Text(context.l10n.close),
           ),
           // Sin condicionar al estado: sortear en la app deja la rifa en
           // `expired`, que es justo el caso en el que hace falta reiniciar.
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Reiniciar Sorteo'),
+            child: Text(context.l10n.gridResetDraw),
           ),
         ],
       ),
@@ -224,7 +226,7 @@ class _TicketGridState extends State<TicketGrid> {
                 children: [
                   // Indicador de página actual
                   Text(
-                    'Página ${_page + 1} de $totalPages',
+                    context.l10n.pageOf(_page + 1, totalPages),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -240,7 +242,7 @@ class _TicketGridState extends State<TicketGrid> {
                           onPressed:
                               _page > 0 ? () => _onPageChanged(0) : null,
                           icon: const Icon(Icons.first_page),
-                          tooltip: 'Primera página',
+                          tooltip: context.l10n.firstPage,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -252,7 +254,7 @@ class _TicketGridState extends State<TicketGrid> {
                             ? () => _onPageChanged(_page - 1)
                             : null,
                         icon: const Icon(Icons.chevron_left),
-                        tooltip: 'Página anterior',
+                        tooltip: context.l10n.previousPage,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -285,7 +287,8 @@ class _TicketGridState extends State<TicketGrid> {
                                 alignment: Alignment.center,
                                 value: index,
                                 child: Text(
-                                  'Boletos ${_formatNumber(start)}-${_formatNumber(end)}',
+                                  context.l10n.gridTicketRange(
+                                    _formatNumber(start), _formatNumber(end)),
                                   style: TextStyle(
                                     fontSize: is4Digits ? 12 : 14,
                                     overflow: TextOverflow.ellipsis,
@@ -306,7 +309,7 @@ class _TicketGridState extends State<TicketGrid> {
                             ? () => _onPageChanged(_page + 1)
                             : null,
                         icon: const Icon(Icons.chevron_right),
-                        tooltip: 'Página siguiente',
+                        tooltip: context.l10n.nextPage,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 40,
@@ -319,7 +322,7 @@ class _TicketGridState extends State<TicketGrid> {
                               ? () => _onPageChanged(totalPages - 1)
                               : null,
                           icon: const Icon(Icons.last_page),
-                          tooltip: 'Última página',
+                          tooltip: context.l10n.lastPage,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 40,
@@ -391,19 +394,19 @@ class _TicketGridState extends State<TicketGrid> {
                     TextButton.icon(
                       onPressed: () => widget.selection!.start(),
                       icon: const Icon(Icons.checklist),
-                      label: const Text('Seleccionar varios'),
+                      label: Text(context.l10n.gridSelectSeveral),
                     ),
                   if (_selecting)
                     TextButton.icon(
                       onPressed: () => _addByNumber(context),
                       icon: const Icon(Icons.playlist_add),
-                      label: const Text('Agregar por número'),
+                      label: Text(context.l10n.gridAddByNumber),
                     )
                   else
                     TextButton.icon(
                       onPressed: () => _searchNumber(context),
                       icon: const Icon(Icons.search),
-                      label: const Text('Buscar número'),
+                      label: Text(context.l10n.gridSearchNumber),
                     ),
                 ],
               ),
@@ -456,16 +459,16 @@ class _TicketGridState extends State<TicketGrid> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _buildLegendItem('Disponible', AppColors.statusAvailable),
+                  _buildLegendItem(context.l10n.statusAvailable, AppColors.statusAvailable),
                   const SizedBox(width: 16),
                   _buildLegendItem(
-                      'Reservado', AppColors.statusReserved, Icons.bookmark),
+                      context.l10n.statusReserved, AppColors.statusReserved, Icons.bookmark),
                   const SizedBox(width: 16),
-                  _buildLegendItem('Vendido', AppColors.statusSold, Icons.check),
+                  _buildLegendItem(context.l10n.statusSold, AppColors.statusSold, Icons.check),
                   if (currentRaffle.hasWinner) ...[
                     const SizedBox(width: 16),
                     _buildLegendItem(
-                        'Ganador', AppColors.awardGold, Icons.emoji_events),
+                        context.l10n.gridWinner, AppColors.awardGold, Icons.emoji_events),
                   ],
                 ],
               ),
@@ -483,7 +486,7 @@ class _TicketGridState extends State<TicketGrid> {
       return ElevatedButton.icon(
         onPressed: () => _showWinningNumberDialog(context, raffle),
         icon: const Icon(Icons.emoji_events),
-        label: const Text('Ver Número Ganador'),
+        label: Text(context.l10n.gridViewWinner),
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.buttonGreenBackground,
           foregroundColor: AppColors.buttonGreenForeground,
@@ -497,7 +500,7 @@ class _TicketGridState extends State<TicketGrid> {
       return ElevatedButton.icon(
         onPressed: () => _selectRandomTicket(context, raffle),
         icon: const Icon(Icons.shuffle),
-        label: const Text('Seleccionar Número Ganador'),
+        label: Text(context.l10n.gridDrawWinner),
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.deepPurple,
           foregroundColor: Colors.white,
@@ -512,7 +515,7 @@ class _TicketGridState extends State<TicketGrid> {
       return ElevatedButton.icon(
         onPressed: () => _registerLotteryWinner(context, raffle),
         icon: const Icon(Icons.emoji_events_outlined),
-        label: const Text('Registrar Número Ganador'),
+        label: Text(context.l10n.gridRegisterWinner),
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.deepPurple,
           foregroundColor: Colors.white,
@@ -530,15 +533,16 @@ class _TicketGridState extends State<TicketGrid> {
   /// rifas que se juegan en la app y las de lotería se quedaban sin ganador.
   Future<void> _registerLotteryWinner(
       BuildContext context, Raffle raffle) async {
+    final l10n = context.l10n;
     final bloc = context.read<RaffleDetailsBloc>();
     final messenger = ScaffoldMessenger.of(context);
 
     final input = await showDialog<String>(
       context: context,
       builder: (_) => _NumberInputDialog(
-        title: 'Número ganador de la lotería',
-        actionLabel: 'Continuar',
-        hintText: 'Por ejemplo, ${'7'.padLeft(raffle.digitCount, '0')}',
+        title: l10n.gridLotteryWinner,
+        actionLabel: l10n.gridContinue,
+        hintText: l10n.gridExample('7'.padLeft(raffle.digitCount, '0')),
         maxLength: raffle.digitCount,
       ),
     );
@@ -549,7 +553,7 @@ class _TicketGridState extends State<TicketGrid> {
     if (number == null || number < 0 || text.length > raffle.digitCount) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Escribe un número de ${raffle.digitCount} cifras'),
+          content: Text(l10n.gridDigitsError(raffle.digitCount)),
         ),
       );
       return;
@@ -561,7 +565,7 @@ class _TicketGridState extends State<TicketGrid> {
     if (ticket == null) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text('El número $winningNumber no está en esta rifa'),
+          content: Text(l10n.gridNotInRaffle(winningNumber)),
         ),
       );
       return;
@@ -570,16 +574,16 @@ class _TicketGridState extends State<TicketGrid> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirmar Número Ganador'),
+        title: Text(l10n.gridConfirmWinner),
         content: _WinnerSummary(
-          intro: '¿Este es el número que salió en la lotería?',
+          intro: l10n.gridConfirmLotteryIntro,
           number: winningNumber,
           ticket: ticket,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -588,7 +592,7 @@ class _TicketGridState extends State<TicketGrid> {
               foregroundColor: AppColors.buttonGreenForeground,
               side: const BorderSide(color: AppColors.buttonGreenBorder),
             ),
-            child: const Text('Confirmar'),
+            child: Text(l10n.confirm),
           ),
         ],
       ),
@@ -600,7 +604,7 @@ class _TicketGridState extends State<TicketGrid> {
       winningNumber: winningNumber,
     ));
     messenger.showSnackBar(
-      SnackBar(content: Text('Número ganador: $winningNumber')),
+      SnackBar(content: Text(l10n.gridWinningNumberIs(winningNumber))),
     );
   }
 
@@ -635,7 +639,7 @@ class _TicketGridState extends State<TicketGrid> {
       // Solo en modo selección: fuera de él el número no es seleccionable y
       // TalkBack no debe decir «no seleccionado» en cada celda.
       selected: selecting ? isSelected : null,
-      label: isSelected ? '$label, seleccionado' : label,
+      label: isSelected ? context.l10n.gridSelectedSemantics(label) : label,
       excludeSemantics: true,
       onTap: onTap,
       onLongPress: onLongPress,
@@ -737,14 +741,18 @@ class _TicketGridState extends State<TicketGrid> {
   String _ticketSemanticsLabel(String number, Ticket ticket, bool isWinner) {
     final buyer = (ticket.buyerName ?? '').trim();
     final status = switch (ticket.status) {
-      'sold' => buyer.isEmpty ? 'vendido' : 'vendido a $buyer',
-      'reserved' => buyer.isEmpty ? 'reservado' : 'reservado para $buyer',
-      'available' => 'disponible',
+      'sold' => buyer.isEmpty
+          ? context.l10n.gridSoldSemantics
+          : context.l10n.gridSoldToSemantics(buyer),
+      'reserved' => buyer.isEmpty
+          ? context.l10n.gridReservedSemantics
+          : context.l10n.gridReservedForSemantics(buyer),
+      'available' => context.l10n.gridAvailableSemantics,
       _ => ticket.status,
     };
     return isWinner
-        ? 'Número $number, ganador, $status'
-        : 'Número $number, $status';
+        ? context.l10n.gridNumberWinnerSemantics(number, status)
+        : context.l10n.gridNumberSemantics(number, status);
   }
 
   /// Marca de estado que acompaña al color: ✓ vendido, marcador reservado,
@@ -764,6 +772,7 @@ class _TicketGridState extends State<TicketGrid> {
   /// Abre un número escribiéndolo: con TalkBack, llegar al 0745 deslizando
   /// celda por celda no es práctico.
   Future<void> _searchNumber(BuildContext context) async {
+    final l10n = context.l10n;
     final bloc = context.read<RaffleDetailsBloc>();
     final messenger = ScaffoldMessenger.of(context);
     final state = bloc.state;
@@ -771,10 +780,10 @@ class _TicketGridState extends State<TicketGrid> {
 
     final input = await showDialog<String>(
       context: context,
-      builder: (_) => const _NumberInputDialog(
-        title: 'Buscar número',
-        actionLabel: 'Abrir',
-        hintText: 'Por ejemplo, 07',
+      builder: (_) => _NumberInputDialog(
+        title: l10n.gridSearchNumber,
+        actionLabel: l10n.gridOpen,
+        hintText: l10n.gridExample('07'),
       ),
     );
     final text = input?.trim() ?? '';
@@ -783,7 +792,7 @@ class _TicketGridState extends State<TicketGrid> {
     final number = int.tryParse(text);
     if (number == null) {
       messenger.showSnackBar(
-        SnackBar(content: Text('«$text» no es un número')),
+        SnackBar(content: Text(l10n.gridNotANumber(text))),
       );
       return;
     }
@@ -794,7 +803,7 @@ class _TicketGridState extends State<TicketGrid> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'El número ${raffle.formatTicketNumber(number)} no está en esta rifa',
+            l10n.gridNotInRaffle(raffle.formatTicketNumber(number)),
           ),
         ),
       );
@@ -809,6 +818,7 @@ class _TicketGridState extends State<TicketGrid> {
   /// En una lotería de cuatro cifras son cien páginas; buscar el 0745
   /// recorriendo la cuadrícula no es práctico, y con TalkBack menos.
   Future<void> _addByNumber(BuildContext context) async {
+    final l10n = context.l10n;
     final selection = widget.selection;
     if (selection == null) return;
     final bloc = context.read<RaffleDetailsBloc>();
@@ -818,12 +828,12 @@ class _TicketGridState extends State<TicketGrid> {
 
     final input = await showDialog<String>(
       context: context,
-      builder: (_) => const _NumberInputDialog(
-        title: 'Agregar por número',
-        actionLabel: 'Agregar',
-        labelText: 'Números',
-        hintText: 'Por ejemplo: 5, 12, 40-45',
-        helperText: 'Sepáralos con comas. Un rango va con guion: 40-45',
+      builder: (_) => _NumberInputDialog(
+        title: l10n.gridAddByNumber,
+        actionLabel: l10n.add,
+        labelText: l10n.numbers,
+        hintText: l10n.gridAddHint,
+        helperText: l10n.gridAddHelper,
         // Teclado de texto: el numérico de muchos teléfonos no trae coma ni
         // guion, y sin ellos no se puede escribir una lista.
         keyboardType: TextInputType.text,
@@ -837,10 +847,9 @@ class _TicketGridState extends State<TicketGrid> {
     final format = raffle.formatTicketNumber;
 
     if (parsed.tooMany) {
-      messenger.showSnackBar(const SnackBar(
+      messenger.showSnackBar(SnackBar(
         content: Text(
-          'Puedes agregar hasta $maxNumbersPerEntry números a la vez. '
-          'Escríbelos en varias partes.',
+          l10n.gridAddTooMany(maxNumbersPerEntry),
         ),
       ));
       return;
@@ -863,12 +872,13 @@ class _TicketGridState extends State<TicketGrid> {
     final invalid = parsed.invalid;
     final lines = [
       if (found.isNotEmpty)
-        describeAddedNumbers(found.map((t) => t.number).toList(), format),
-      if (missing.isNotEmpty) describeOutOfRange(missing, format),
+        describeAddedNumbers(l10n, found.map((t) => t.number).toList(), format),
+      if (missing.isNotEmpty) describeOutOfRange(l10n, missing, format),
       if (invalid.length == 1)
-        '«${invalid.first}» no es un número'
+        l10n.gridNotANumber(invalid.first)
       else if (invalid.length > 1)
-        'No son números: ${invalid.map((t) => '«$t»').join(', ')}',
+        l10n.gridNotNumbers(
+            invalid.map(l10n.gridQuoted).join(', ')),
     ];
     if (lines.isEmpty) return;
     // TalkBack lee el aviso: quien no ve la barra sabe qué entró y qué no.
@@ -916,7 +926,7 @@ class _NumberInputDialog extends StatefulWidget {
   final String actionLabel;
   final String? hintText;
   final int? maxLength;
-  final String labelText;
+  final String? labelText;
   final String? helperText;
   final TextInputType keyboardType;
 
@@ -925,7 +935,7 @@ class _NumberInputDialog extends StatefulWidget {
     required this.actionLabel,
     this.hintText,
     this.maxLength,
-    this.labelText = 'Número',
+    this.labelText,
     this.helperText,
     this.keyboardType = TextInputType.number,
   });
@@ -949,6 +959,7 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
+      scrollable: true,
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -956,7 +967,7 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
         textInputAction: TextInputAction.done,
         maxLength: widget.maxLength,
         decoration: InputDecoration(
-          labelText: widget.labelText,
+          labelText: widget.labelText ?? context.l10n.number,
           hintText: widget.hintText,
           helperText: widget.helperText,
           helperMaxLines: 2,
@@ -966,7 +977,7 @@ class _NumberInputDialogState extends State<_NumberInputDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(context.l10n.cancel),
         ),
         ElevatedButton(
           onPressed: _submit,
@@ -996,13 +1007,17 @@ class _WinnerSummary extends StatelessWidget {
     final String holder;
     switch (ticket?.status) {
       case 'sold':
-        holder = buyer.isEmpty ? 'Número vendido' : 'Vendido a $buyer';
+        holder = buyer.isEmpty
+            ? context.l10n.gridHolderSold
+            : context.l10n.gridHolderSoldTo(buyer);
         break;
       case 'reserved':
-        holder = buyer.isEmpty ? 'Número reservado' : 'Reservado para $buyer';
+        holder = buyer.isEmpty
+            ? context.l10n.gridHolderReserved
+            : context.l10n.gridHolderReservedFor(buyer);
         break;
       default:
-        holder = 'Este número no se vendió';
+        holder = context.l10n.gridHolderNone;
     }
 
     return Column(

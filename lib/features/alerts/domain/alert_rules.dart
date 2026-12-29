@@ -1,5 +1,6 @@
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket_counts.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import 'alert_data.dart';
 import 'alert_settings.dart';
@@ -17,7 +18,7 @@ const Duration trashWarningLead = Duration(days: 3);
 /// Calcula todos los avisos a partir de los datos y los ajustes.
 ///
 /// Función pura: el reloj entra como [now] para poder probarla con fechas
-/// fijas. Devuelve primero los activos (`fireAt <= now`, ordenados por
+/// fijas, y el idioma como [l10n]. Devuelve primero los activos (`fireAt <= now`, ordenados por
 /// urgencia) y después los futuros (ordenados por fecha), que son los que se
 /// programan en el teléfono. Los tipos apagados en Ajustes no salen en
 /// ninguna de las dos listas.
@@ -25,9 +26,10 @@ List<AppAlert> buildAlerts({
   required DateTime now,
   required AlertData data,
   required AlertSettings settings,
+  required AppLocalizations l10n,
   Duration trashRetention = const Duration(days: 30),
 }) {
-  final rules = _Rules(now, settings);
+  final rules = _Rules(now, settings, l10n);
   final alerts = <AppAlert>[
     for (final info in data.raffles) ...rules.forRaffle(info),
     for (final giveaway in data.giveaways) ...rules.forGiveaway(giveaway),
@@ -72,11 +74,12 @@ int _bySchedule(AppAlert a, AppAlert b) {
 /// llegó). Así la campana muestra «Sorteo mañana» desde primera hora aunque
 /// la notificación salga a la hora elegida.
 class _Rules {
-  _Rules(this.now, this.settings) : today = _day(now);
+  _Rules(this.now, this.settings, this.l10n) : today = _day(now);
 
   final DateTime now;
   final DateTime today;
   final AlertSettings settings;
+  final AppLocalizations l10n;
 
   DateTime _reminder(DateTime day) => DateTime(
         day.year,
@@ -122,12 +125,15 @@ class _Rules {
     }
 
     // 1. Sorteo mañana.
-    final tomorrowBody = 'Mañana se juega «$name». ${_stockSentence(counts)}';
+    final tomorrowBody = l10n.alertDrawTomorrowBody(
+      name,
+      _stockSentence(l10n, counts),
+    );
     if (daysToDraw == 1) {
       yield alert(
         slot: AlertSlot.drawTomorrow,
         type: AlertType.drawTomorrow,
-        title: 'Sorteo mañana: $name',
+        title: l10n.alertDrawTomorrowTitle(name),
         body: tomorrowBody,
         fireAt: today,
       );
@@ -137,7 +143,7 @@ class _Rules {
       yield alert(
         slot: AlertSlot.drawTomorrow,
         type: AlertType.drawTomorrow,
-        title: 'Sorteo mañana: $name',
+        title: l10n.alertDrawTomorrowTitle(name),
         body: tomorrowBody,
         fireAt: tomorrowAt,
       );
@@ -146,14 +152,13 @@ class _Rules {
     // 2. Sorteo hoy. En las de lotería el ganador lo decide la lotería, así
     // que el aviso pide registrarlo; en las de la app, sortearlo.
     final todayBody = raffle.gameType == 'lottery'
-        ? 'Hoy se juega «$name». Cuando salga el resultado, registra el '
-            'número que salió.'
-        : 'Hoy es el sorteo de «$name». Ya puedes sortear el ganador.';
+        ? l10n.alertDrawTodayLotteryBody(name)
+        : l10n.alertDrawTodayAppBody(name);
     if (daysToDraw == 0) {
       yield alert(
         slot: AlertSlot.drawToday,
         type: AlertType.drawToday,
-        title: 'Sorteo hoy: $name',
+        title: l10n.alertDrawTodayTitle(name),
         body: todayBody,
         fireAt: today,
       );
@@ -163,7 +168,7 @@ class _Rules {
       yield alert(
         slot: AlertSlot.drawToday,
         type: AlertType.drawToday,
-        title: 'Sorteo hoy: $name',
+        title: l10n.alertDrawTodayTitle(name),
         body: todayBody,
         fireAt: todayAt,
       );
@@ -171,13 +176,12 @@ class _Rules {
 
     // 3. Vencida sin ganador: en la app mientras siga así; en el teléfono,
     // al día siguiente y a los tres días, nunca más de dos veces.
-    final overdueBody = 'La rifa «$name» se jugó el ${_formatDay(drawDay)} '
-        'y aún no tiene número ganador.';
+    final overdueBody = l10n.alertOverdueBody(name, _formatDay(drawDay));
     if (daysToDraw < 0) {
       yield alert(
         slot: AlertSlot.overdueFirst,
         type: AlertType.drawOverdue,
-        title: 'Rifa sin número ganador: $name',
+        title: l10n.alertOverdueTitle(name),
         body: overdueBody,
         fireAt: _addDays(drawDay, 1),
       );
@@ -191,7 +195,7 @@ class _Rules {
         yield alert(
           slot: slot,
           type: AlertType.drawOverdue,
-          title: 'Rifa sin número ganador: $name',
+          title: l10n.alertOverdueTitle(name),
           body: overdueBody,
           fireAt: at,
         );
@@ -203,17 +207,16 @@ class _Rules {
 
     // 7. Agotada: solo en la app, porque pasa mientras se está usando.
     if (counts.total > 0 && counts.available == 0) {
-      final next = raffle.gameType == 'lottery'
-          ? 'Registra el número ganador cuando salga el resultado.'
-          : 'Ya puedes sortear el ganador.';
+      final soldOutBody = raffle.gameType == 'lottery'
+          ? l10n.alertSoldOutLotteryBody(name)
+          : l10n.alertSoldOutAppBody(name);
       yield alert(
         slot: AlertSlot.soldOut,
         type: AlertType.soldOut,
-        title: 'Rifa agotada: $name',
+        title: l10n.alertSoldOutTitle(name),
         body: counts.reserved == 0
-            ? '¡Vendiste todos los números de «$name»! $next'
-            : 'Ya no quedan números libres en «$name». Falta cobrar '
-                '${_count(counts.reserved, 'reserva', 'reservas')}.',
+            ? soldOutBody
+            : l10n.alertSoldOutUnpaidBody(name, counts.reserved),
         // Inicio del día y no `now`: con la misma fecha en cada lectura el
         // estado no cambia y la campana no se redibuja sin motivo.
         fireAt: today,
@@ -237,7 +240,7 @@ class _Rules {
     final reserved = info.counts.reserved;
     if (reserved == 0) return;
     final name = info.raffle.name;
-    final title = 'Reservas sin pagar: $name';
+    final title = l10n.alertUnpaidTitle(name);
 
     // Teléfono: dos días antes del sorteo. El día anterior ya lo cubre
     // «Sorteo mañana», que también cuenta las reservas.
@@ -247,8 +250,7 @@ class _Rules {
         slot: AlertSlot.unpaidBeforeDraw,
         type: AlertType.unpaidReservations,
         title: title,
-        body: '${_count(reserved, 'número reservado', 'números reservados')} '
-            'sin pagar en «$name». El sorteo es en $unpaidLeadDays días.',
+        body: l10n.alertUnpaidBeforeDrawBody(reserved, name, unpaidLeadDays),
         fireAt: beforeAt,
         count: reserved,
       );
@@ -304,8 +306,7 @@ class _Rules {
       slot: AlertSlot.unpaidAged,
       type: AlertType.unpaidReservations,
       title: title,
-      body: '${_count(agedThen, 'reserva', 'reservas')} de «$name» '
-          '${agedThen == 1 ? 'lleva' : 'llevan'} más de 3 días sin pagar.',
+      body: l10n.alertUnpaidAgedBody(agedThen, name),
       fireAt: fireAt,
       count: agedThen,
     );
@@ -318,21 +319,14 @@ class _Rules {
     required int? daysToDraw,
   }) {
     final parts = <String>[
-      '${_count(reserved, 'reserva sin pagar', 'reservas sin pagar')} '
-          'en «$name».',
+      l10n.alertUnpaidIn(reserved, name),
       if (daysToDraw != null)
-        switch (daysToDraw) {
-          0 => 'El sorteo es hoy.',
-          1 => 'El sorteo es mañana.',
-          final days => 'El sorteo es en $days días.',
-        },
+        l10n.alertDrawIn(daysToDraw),
       if (aged > 0)
         if (aged == reserved)
-          reserved == 1 ? 'Lleva más de 3 días.' : 'Todas llevan más de 3 días.'
+          l10n.alertAllAged(reserved)
         else
-          aged == 1
-              ? '1 de ellas lleva más de 3 días.'
-              : '$aged de ellas llevan más de 3 días.',
+          l10n.alertSomeAged(aged),
     ];
     return parts.join(' ');
   }
@@ -349,17 +343,16 @@ class _Rules {
     final name = giveaway.name;
     final drawDay = _day(giveaway.drawDate);
     final days = _daysBetween(today, drawDay);
-    final participants = giveaway.participants == 0
-        ? 'todavía no tiene participantes'
-        : _count(giveaway.participants, 'participante', 'participantes');
-    final todayBody = 'Hoy es el sorteo «$name»: $participants.';
+    final participants =
+        l10n.alertGiveawayParticipants(giveaway.participants);
+    final todayBody = l10n.alertGiveawayTodayBody(name, participants);
 
     if (days == 0) {
       yield AppAlert(
         id: id,
         type: AlertType.giveawayToday,
         target: target,
-        title: 'Sorteo hoy: $name',
+        title: l10n.alertGiveawayTodayTitle(name),
         body: todayBody,
         fireAt: drawDay,
         count: giveaway.participants,
@@ -370,9 +363,12 @@ class _Rules {
         id: id,
         type: AlertType.giveawayToday,
         target: target,
-        title: 'Sorteo pendiente: $name',
-        body: 'El sorteo «$name» era el ${_formatDay(drawDay)} y sigue '
-            'pendiente: $participants.',
+        title: l10n.alertGiveawayPendingTitle(name),
+        body: l10n.alertGiveawayPendingBody(
+          name,
+          _formatDay(drawDay),
+          participants,
+        ),
         fireAt: drawDay,
         count: giveaway.participants,
       );
@@ -384,7 +380,7 @@ class _Rules {
         id: id,
         type: AlertType.giveawayToday,
         target: target,
-        title: 'Sorteo hoy: $name',
+        title: l10n.alertGiveawayTodayTitle(name),
         body: todayBody,
         fireAt: at,
         count: giveaway.participants,
@@ -405,18 +401,12 @@ class _Rules {
     final purgeDay = _day(purgeAt);
 
     AppAlert alert(DateTime fireAt, int daysLeft) {
-      final when = switch (daysLeft) {
-        <= 0 => 'hoy',
-        1 => 'mañana',
-        _ => 'en $daysLeft días',
-      };
       return AppAlert(
         id: alertId(trashed.id, AlertSlot.trashExpiring),
         type: AlertType.trashExpiring,
         target: const AlertTarget.trash(),
-        title: 'Papelera: ${trashed.name}',
-        body: 'La rifa «${trashed.name}» se borrará de la papelera $when. '
-            'Restáurala si todavía la necesitas.',
+        title: l10n.alertTrashTitle(trashed.name),
+        body: l10n.alertTrashBody(daysLeft < 0 ? 0 : daysLeft, trashed.name),
         fireAt: fireAt,
         raffleId: trashed.id,
         count: daysLeft,
@@ -443,16 +433,15 @@ class _Rules {
       id: alertId(0, AlertSlot.newTutorial),
       type: AlertType.newTutorial,
       target: const AlertTarget.help(),
-      title: 'Nuevo tutorial',
-      body: 'Hay un video nuevo en «Ayuda»: «${latest.title}».',
+      title: l10n.alertNewTutorialTitle,
+      body: l10n.alertNewTutorialBody(latest.title),
       fireAt: today,
     );
   }
 
-  String _formatDay(DateTime day) {
-    final text = '${day.day} de ${_months[day.month - 1]}';
-    return day.year == today.year ? text : '$text de ${day.year}';
-  }
+  String _formatDay(DateTime day) => day.year == today.year
+      ? l10n.formatDayMonth(day)
+      : l10n.formatLongDate(day);
 }
 
 /// La rifa todavía espera algo: ni cerrada, ni con ganador, ni en la papelera.
@@ -460,23 +449,14 @@ bool _isOpen(Raffle raffle) =>
     !raffle.isInTrash && !raffle.hasWinner && raffle.status != 'expired';
 
 /// «Quedan 37 números libres y 5 reservas sin pagar.»
-String _stockSentence(TicketCounts counts) {
-  final free = switch (counts.available) {
-    0 => 'Ya no quedan números libres',
-    1 => 'Queda 1 número libre',
-    final n => 'Quedan $n números libres',
-  };
-  if (counts.reserved == 0) return '$free.';
-  final unpaid =
-      _count(counts.reserved, 'reserva sin pagar', 'reservas sin pagar');
+String _stockSentence(AppLocalizations l10n, TicketCounts counts) {
+  final free = l10n.alertFreeNumbers(counts.available);
+  if (counts.reserved == 0) return l10n.alertStockFree(free);
+  final unpaid = l10n.unpaidReservationCount(counts.reserved);
   return counts.available == 0
-      ? '$free, pero hay $unpaid.'
-      : '$free y $unpaid.';
+      ? l10n.alertStockNoneButUnpaid(free, unpaid)
+      : l10n.alertStockFreeAndUnpaid(free, unpaid);
 }
-
-/// «1 reserva» / «5 reservas»: TalkBack lee mal «1 reservas».
-String _count(int n, String singular, String plural) =>
-    n == 1 ? '1 $singular' : '$n $plural';
 
 /// El día del calendario, sin hora, en la zona del teléfono.
 DateTime _day(DateTime value) {
@@ -493,19 +473,3 @@ int _daysBetween(DateTime from, DateTime to) =>
     DateTime.utc(to.year, to.month, to.day)
         .difference(DateTime.utc(from.year, from.month, from.day))
         .inDays;
-
-/// En letras para que TalkBack lo lea como fecha.
-const _months = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];

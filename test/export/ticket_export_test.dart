@@ -6,6 +6,8 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/export/ticket_export.dart';
 
+import '../helpers/l10n.dart';
+
 Raffle buildRaffle({String gameType = 'lottery', int digitCount = 2}) {
   final date = DateTime(2026, 1, 1);
   return Raffle(
@@ -23,7 +25,8 @@ Raffle buildRaffle({String gameType = 'lottery', int digitCount = 2}) {
   );
 }
 
-Ticket ticket(int number, String status, {String? name, String? contact}) => Ticket(
+Ticket ticket(int number, String status, {String? name, String? contact}) =>
+    Ticket(
       id: number + 1,
       raffleId: 1,
       number: number,
@@ -52,7 +55,8 @@ void main() {
     ];
 
     test('compradores: número, nombre, contacto y estado', () {
-      final table = TicketExportTable.fromTickets(raffle, buyers, onlyAvailable: false);
+      final table = TicketExportTable.fromTickets(l10nEs, raffle, buyers,
+          onlyAvailable: false);
 
       expect(table.headers, ['Número', 'Nombre', 'Contacto', 'Estado']);
       expect(table.rows, [
@@ -63,6 +67,7 @@ void main() {
 
     test('disponibles: solo número y estado', () {
       final table = TicketExportTable.fromTickets(
+        l10nEs,
         raffle,
         [ticket(1, 'available'), ticket(3, 'available')],
         onlyAvailable: true,
@@ -76,7 +81,9 @@ void main() {
     });
 
     test('CSV con encabezado y saltos \\r\\n', () {
-      final csv = TicketExportTable.fromTickets(raffle, buyers, onlyAvailable: false).toCsv();
+      final csv = TicketExportTable.fromTickets(l10nEs, raffle, buyers,
+              onlyAvailable: false)
+          .toCsv();
 
       expect(
         csv,
@@ -88,8 +95,12 @@ void main() {
 
     test('CSV entrecomilla comas, comillas y saltos de línea', () {
       final csv = TicketExportTable.fromTickets(
+        l10nEs,
         raffle,
-        [ticket(5, 'sold', name: 'Gómez, Ana "La Rápida"', contact: 'línea 1\nlínea 2')],
+        [
+          ticket(5, 'sold',
+              name: 'Gómez, Ana "La Rápida"', contact: 'línea 1\nlínea 2')
+        ],
         onlyAvailable: false,
       ).toCsv();
 
@@ -109,12 +120,14 @@ void main() {
 
   test('Excel: una hoja con el nombre pedido y los números como texto', () {
     final table = TicketExportTable.fromTickets(
+      l10nEs,
       buildRaffle(),
       [ticket(7, 'available')],
       onlyAvailable: true,
     );
 
-    final excel = Excel.decodeBytes(buildTicketsExcel(table, sheetName: 'Disponibles'));
+    final excel =
+        Excel.decodeBytes(buildTicketsExcel(table, sheetName: 'Disponibles'));
 
     expect(excel.tables.keys, ['Disponibles']);
     final rows = excel.tables['Disponibles']!.rows;
@@ -128,6 +141,7 @@ void main() {
       final tickets = List.generate(10000, (i) => ticket(i, 'available'));
 
       final bytes = await buildTicketsPdf(
+        l10n: l10nEs,
         raffle: raffle,
         tickets: tickets,
         onlyAvailable: true,
@@ -140,10 +154,12 @@ void main() {
     test('una lista larga de compradores pasa a varias páginas', () async {
       final tickets = List.generate(
         300,
-        (i) => ticket(i, i.isEven ? 'sold' : 'reserved', name: 'Comprador $i', contact: '300 $i'),
+        (i) => ticket(i, i.isEven ? 'sold' : 'reserved',
+            name: 'Comprador $i', contact: '300 $i'),
       );
 
       final bytes = await buildTicketsPdf(
+        l10n: l10nEs,
         raffle: buildRaffle(digitCount: 3),
         tickets: tickets,
         onlyAvailable: false,
@@ -151,7 +167,8 @@ void main() {
       );
 
       expect(ascii.decode(bytes.sublist(0, 4)), '%PDF');
-      final pages = RegExp(r'/Type\s*/Page\b').allMatches(latin1.decode(bytes)).length;
+      final pages =
+          RegExp(r'/Type\s*/Page\b').allMatches(latin1.decode(bytes)).length;
       expect(pages, greaterThan(1));
     });
   });

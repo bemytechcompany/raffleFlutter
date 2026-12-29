@@ -13,6 +13,8 @@ import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/share/available_numbers_message.dart';
 import 'package:raffle/features/raffles/presentation/share/buyer_tickets_message.dart';
 
+import '../helpers/l10n.dart';
+
 Raffle buildRaffle({String name = 'Rifa de diciembre', String? prize}) {
   final date = DateTime(2026, 12, 31);
   return Raffle(
@@ -49,7 +51,8 @@ void main() {
   sqfliteFfiInit();
 
   group('migración a la versión 4', () {
-    test('una base de la versión 3 gana la columna y sus rifas quedan sin '
+    test(
+        'una base de la versión 3 gana la columna y sus rifas quedan sin '
         'premio', () async {
       final dir = await Directory.systemTemp.createTemp('raffle_v4');
       addTearDown(() => dir.delete(recursive: true));
@@ -66,7 +69,8 @@ void main() {
       await db.insert('raffles', {'id': 1, 'name': 'Rifa vieja'});
       await db.close();
 
-      db = await databaseFactoryFfi.openDatabase(path, options: currentSchema());
+      db =
+          await databaseFactoryFfi.openDatabase(path, options: currentSchema());
       addTearDown(db.close);
 
       expect(await db.getVersion(), 4);
@@ -180,19 +184,19 @@ void main() {
 
     test('el boleto del comprador dice el premio bajo el nombre', () {
       final lines = buildBuyerTicketsMessage(
-              buildRaffle(prize: 'Moto Yamaha FZ'), [sold])
-          .split('\n');
+          l10nEs, buildRaffle(prize: 'Moto Yamaha FZ'), [sold]).split('\n');
       expect(lines[0], 'Boleto de la rifa: Rifa de diciembre');
       expect(lines[1], 'Premio: Moto Yamaha FZ');
     });
 
     test('sin premio el boleto no tiene esa línea', () {
-      final message = buildBuyerTicketsMessage(buildRaffle(), [sold]);
+      final message = buildBuyerTicketsMessage(l10nEs, buildRaffle(), [sold]);
       expect(message, isNot(contains('Premio')));
     });
 
     test('los números disponibles dicen el premio bajo el nombre', () {
       final lines = buildAvailableNumbersMessage(
+        l10nEs,
         buildRaffle(prize: 'Moto Yamaha FZ'),
         [
           sold,

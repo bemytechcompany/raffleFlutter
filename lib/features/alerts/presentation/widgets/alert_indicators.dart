@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/app_alert.dart';
 
@@ -17,14 +18,10 @@ class AlertBellButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final description = switch (count) {
-      0 => 'Sin avisos pendientes',
-      1 => '1 aviso pendiente',
-      _ => '$count avisos pendientes',
-    };
+    final description = context.l10n.alertsPendingCount(count);
 
     return IconButton(
-      tooltip: 'Avisos',
+      tooltip: context.l10n.alerts,
       onPressed: onPressed,
       // TalkBack lee la cifra en frase («3 avisos pendientes») y no el «3»
       // suelto del círculo rojo.
@@ -57,9 +54,7 @@ class OverdueBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     if (count == 0) return const SizedBox.shrink();
 
-    final message = count == 1
-        ? '1 rifa espera su número ganador'
-        : '$count rifas esperan su número ganador';
+    final message = context.l10n.alertsOverdueBanner(count);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -87,7 +82,7 @@ class OverdueBanner extends StatelessWidget {
               TextButton(
                 onPressed: onView,
                 // «Ver» suelto no dice qué abre.
-                child: const Text('Ver', semanticsLabel: 'Ver avisos'),
+                child: Text(context.l10n.view, semanticsLabel: context.l10n.alertsView),
               ),
             ],
           ),
@@ -99,18 +94,18 @@ class OverdueBanner extends StatelessWidget {
 
 /// Texto de la etiqueta de una tarjeta de rifa, o `null` si ese aviso no
 /// lleva etiqueta.
-String? raffleChipLabel(AppAlert alert) {
+String? raffleChipLabel(AppLocalizations l10n, AppAlert alert) {
   switch (alert.type) {
     case AlertType.drawToday:
-      return 'Sorteo hoy';
+      return l10n.alertChipDrawToday;
     case AlertType.drawTomorrow:
-      return 'Sorteo mañana';
+      return l10n.alertChipDrawTomorrow;
     case AlertType.drawOverdue:
-      return 'Vencida sin ganador';
+      return l10n.alertChipOverdue;
     case AlertType.unpaidReservations:
       final count = alert.count ?? 0;
       if (count == 0) return null;
-      return count == 1 ? '1 reserva sin pagar' : '$count reservas sin pagar';
+      return l10n.unpaidReservationCount(count);
     case AlertType.giveawayToday:
     case AlertType.trashExpiring:
     case AlertType.soldOut:
@@ -133,7 +128,7 @@ class RaffleAlertChips extends StatelessWidget {
     final chips = <Widget>[];
     final seen = <String>{};
     for (final alert in alerts) {
-      final label = raffleChipLabel(alert);
+      final label = raffleChipLabel(context.l10n, alert);
       if (label == null || !seen.add(label)) continue;
       chips.add(_AlertChip(label: label, type: alert.type));
     }

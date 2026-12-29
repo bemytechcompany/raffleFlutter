@@ -14,7 +14,9 @@ import 'package:raffle/features/alerts/presentation/widgets/alert_indicators.dar
 import 'package:raffle/features/help/presentation/help_page.dart';
 import 'package:raffle/features/raffles/presentation/pages/settings_page.dart';
 import 'package:raffle/features/tutorials/data/youtube_playlist_feed.dart';
+import 'package:raffle/core/l10n/locale_cubit.dart';
 
+import '../helpers/l10n.dart';
 import '../alerts/alert_fakes.dart';
 
 /// Monta [child] con un `AlertsCubit` que lee datos en memoria.
@@ -37,7 +39,16 @@ Future<AlertsCubit> pumpWithAlerts(
   await cubit.refresh();
 
   await tester.pumpWidget(MaterialApp(
-    home: BlocProvider.value(value: cubit, child: child),
+    locale: const Locale('es'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: cubit),
+        BlocProvider(create: (_) => LocaleCubit(LanguageStore())),
+      ],
+      child: child,
+    ),
   ));
   await tester.pumpAndSettle();
   return cubit;
@@ -47,7 +58,7 @@ AppAlert chipAlert(AlertType type, {int? count}) => AppAlert(
       id: type.index,
       type: type,
       target: const AlertTarget.raffle(1),
-      title: type.label,
+      title: type.label(l10nEs),
       body: '',
       fireAt: fixedNow,
       raffleId: 1,
@@ -138,6 +149,9 @@ void main() {
       await tester.pumpWidget(BlocProvider.value(
         value: cubit,
         child: MaterialApp(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           navigatorKey: navigator.navigatorKey,
           home: AlertsPage(
             onOpen: navigator.openTarget,
@@ -180,11 +194,13 @@ void main() {
       expect(find.text('Ajustes'), findsOneWidget);
       expect(find.text('Notificaciones del teléfono'), findsOneWidget);
       expect(find.text('Hora del recordatorio'), findsOneWidget);
-      expect(find.text('9:00 AM'), findsOneWidget);
-      expect(find.text(AlertType.drawTomorrow.description), findsOneWidget);
+      expect(find.text('9:00'), findsOneWidget);
+      expect(find.text(AlertType.drawTomorrow.description(l10nEs)),
+          findsOneWidget);
 
-      final soldOut = find.text(AlertType.soldOut.label);
+      final soldOut = find.text(AlertType.soldOut.label(l10nEs));
       await tester.scrollUntilVisible(soldOut, 200);
+      await tester.pumpAndSettle();
       await tester.tap(soldOut);
       await tester.pumpAndSettle();
 
@@ -246,6 +262,9 @@ void main() {
     testWidgets('banner de rifas vencidas', (tester) async {
       var viewed = 0;
       await tester.pumpWidget(MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: OverdueBanner(count: 2, onView: () => viewed++),
         ),
@@ -256,11 +275,17 @@ void main() {
       expect(viewed, 1);
 
       await tester.pumpWidget(MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: OverdueBanner(count: 1, onView: () {})),
       ));
       expect(find.text('1 rifa espera su número ganador'), findsOneWidget);
 
       await tester.pumpWidget(MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: OverdueBanner(count: 0, onView: () {})),
       ));
       expect(find.textContaining('número ganador'), findsNothing);
@@ -268,6 +293,9 @@ void main() {
 
     testWidgets('etiquetas de la tarjeta con texto', (tester) async {
       await tester.pumpWidget(MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: RaffleAlertChips(alerts: [
             chipAlert(AlertType.drawToday),
@@ -281,12 +309,13 @@ void main() {
       expect(find.text('5 reservas sin pagar'), findsOneWidget);
       expect(find.text('Rifa agotada'), findsNothing);
 
-      expect(
-          raffleChipLabel(chipAlert(AlertType.drawTomorrow)), 'Sorteo mañana');
-      expect(raffleChipLabel(chipAlert(AlertType.drawOverdue)),
+      expect(raffleChipLabel(l10nEs, chipAlert(AlertType.drawTomorrow)),
+          'Sorteo mañana');
+      expect(raffleChipLabel(l10nEs, chipAlert(AlertType.drawOverdue)),
           'Vencida sin ganador');
       expect(
-        raffleChipLabel(chipAlert(AlertType.unpaidReservations, count: 1)),
+        raffleChipLabel(
+            l10nEs, chipAlert(AlertType.unpaidReservations, count: 1)),
         '1 reserva sin pagar',
       );
     });
@@ -295,6 +324,9 @@ void main() {
       final semantics = tester.ensureSemantics();
       var pressed = false;
       await tester.pumpWidget(MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           appBar: AppBar(actions: [
             AlertBellButton(count: 3, onPressed: () => pressed = true),

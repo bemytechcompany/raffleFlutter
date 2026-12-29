@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/buyer_identity.dart';
 import '../../domain/entities/ticket.dart';
@@ -100,6 +101,7 @@ List<Ticket> ticketsOwnedByOthers(
 ///
 /// Sin viñetas ni emojis: TalkBack los pronuncia y el diálogo se alarga.
 String describeConflicts(
+  AppLocalizations l10n,
   List<Ticket> conflicts,
   String Function(int) format,
 ) {
@@ -108,21 +110,17 @@ String describeConflicts(
   final lines = <String>[];
   for (final group in groups.take(maxPeople)) {
     final numbers = group.tickets.map((t) => t.number).toList();
-    final who = group.name.isEmpty ? 'otra persona' : group.name;
-    final verb = numbers.length == 1 ? 'es' : 'son';
-    lines.add('${shortNumberList(numbers, format, maxParts: 6)} $verb de $who');
+    final who = group.name.isEmpty ? l10n.conflictSomeoneElse : group.name;
+    lines.add(l10n.conflictLine(
+      numbers.length,
+      shortNumberList(l10n, numbers, format, maxParts: 6),
+      who,
+    ));
   }
   if (groups.length > maxPeople) {
     final rest =
         groups.skip(maxPeople).fold<int>(0, (sum, g) => sum + g.tickets.length);
-    lines.add('y $rest ${rest == 1 ? 'número' : 'números'} de otras personas');
+    lines.add(l10n.conflictMore(rest));
   }
   return lines.join('\n');
 }
-
-/// Título de la barra de arriba en modo selección.
-String selectionTitle(int count) => switch (count) {
-      0 => 'Selecciona números',
-      1 => '1 seleccionado',
-      _ => '$count seleccionados',
-    };

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
 
@@ -13,20 +14,21 @@ class PreselectParticipantsButton extends StatelessWidget {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Preseleccionar Participantes'),
+        title: Text(context.l10n.giveawayPreselectTitle),
+        scrollable: true,
         content: KeyboardDismissible(
           child: TextField(
             controller: controller,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Número a preseleccionar',
+            decoration: InputDecoration(
+              labelText: context.l10n.giveawayPreselectCount,
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () {
@@ -41,7 +43,7 @@ class PreselectParticipantsButton extends StatelessWidget {
               foregroundColor: AppColors.buttonGreenForeground,
               side: const BorderSide(color: AppColors.buttonGreenBorder),
             ),
-            child: const Text('Preseleccionar'),
+            child: Text(context.l10n.giveawayPreselect),
           ),
         ],
       ),
@@ -53,7 +55,7 @@ class PreselectParticipantsButton extends StatelessWidget {
     return ElevatedButton.icon(
       onPressed: () => _showPreselectDialog(context),
       icon: const Icon(Icons.how_to_reg),
-      label: const Text('Preseleccionar'),
+      label: Text(context.l10n.giveawayPreselect),
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.buttonGreenBackground,
         foregroundColor: AppColors.buttonGreenForeground,

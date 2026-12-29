@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../domain/app_alert.dart';
 
@@ -42,8 +43,8 @@ class ScheduledNotification extends Equatable {
 /// Interfaz propia para poder probar el programador con un falso: el plugin
 /// real habla con Android e iOS por canales de plataforma.
 abstract class NotificationGateway {
-  /// Prepara el plugin, las zonas horarias y los canales. [onTap] recibe el
-  /// payload de la notificación que se toque con la app abierta.
+  /// Prepara el plugin y las zonas horarias. [onTap] recibe el payload de la
+  /// notificación que se toque con la app abierta.
   Future<void> initialize({required void Function(String? payload) onTap});
 
   /// Payload de la notificación que abrió la app desde cerrada, si la hubo.
@@ -60,7 +61,15 @@ abstract class NotificationGateway {
   /// aviso que la persona todavía no leyó.
   Future<void> cancelPending();
 
-  Future<void> schedule(ScheduledNotification notification);
+  /// Crea los canales de Android con su nombre en el idioma de [l10n].
+  /// Repetirlo con otro idioma los renombra y conserva los ajustes que la
+  /// persona les haya puesto.
+  Future<void> createChannels(AppLocalizations l10n);
+
+  Future<void> schedule(
+    ScheduledNotification notification,
+    AppLocalizations l10n,
+  );
 }
 
 /// Programa en el teléfono los avisos futuros.
@@ -118,14 +127,16 @@ class NotificationScheduler {
   Future<List<ScheduledNotification>> syncAll(
     Iterable<AppAlert> alerts, {
     required DateTime now,
+    required AppLocalizations l10n,
   }) {
     final pending = upcomingNotifications(alerts, now: now);
     final run = _queue.then((_) async {
       await initialize();
+      await _gateway.createChannels(l10n);
       await _gateway.cancelPending();
       for (final notification in pending) {
         try {
-          await _gateway.schedule(notification);
+          await _gateway.schedule(notification, l10n);
         } catch (_) {
           // Una notificación que el sistema rechace no debe impedir programar
           // las demás.
