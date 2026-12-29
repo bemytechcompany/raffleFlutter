@@ -7,6 +7,8 @@ import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/pages/raffle_share_page.dart';
 import 'package:raffle/features/raffles/presentation/widgets/poster_templates.dart';
 
+import '../helpers/l10n.dart';
+
 const _raffleName = 'Gran Rifa de Prueba';
 
 Raffle _buildRaffle() {
@@ -38,6 +40,9 @@ List<Ticket> _buildTickets() {
 Future<void> _pumpSharePage(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: RaffleSharePage(
         raffle: _buildRaffle(),
         tickets: _buildTickets(),
@@ -150,7 +155,7 @@ void main() {
 
     expect(posterBackground().color, PosterTemplates.custom.background);
 
-    final thumbnail = find.text(PosterTemplates.hearts.name);
+    final thumbnail = find.text(PosterTemplates.hearts.name(l10nEs));
     await tester.ensureVisible(thumbnail);
     await tester.tap(thumbnail);
     await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // Para formateo de porcentajes
 
 import 'package:raffle/core/money/money.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../domain/entities/raffle.dart';
 import '../../domain/entities/ticket_counts.dart';
 
@@ -19,9 +20,10 @@ class FinancialSummary extends StatelessWidget {
     required this.counts,
   });
 
-  NumberFormat get percentFormat => NumberFormat.decimalPercentPattern(
+  NumberFormat _percentFormat(AppLocalizations l10n) =>
+      NumberFormat.decimalPercentPattern(
         decimalDigits: 1,
-        locale: 'es',
+        locale: l10n.localeName,
       );
 
   @override
@@ -36,26 +38,31 @@ class FinancialSummary extends StatelessWidget {
 
     // TalkBack lo lee como un solo resumen: suelto, cada cifra sonaba sin
     // decir a qué correspondía.
-    final semanticsLabel = 'Resumen financiero. '
-        'Meta de ventas: ${Money.format(total)}. '
-        'Cobrado: ${Money.format(collected)}, '
-        '${percentFormat.format(counts.soldRatio)}. '
-        'Reservado: ${Money.format(pending)}, '
-        '${percentFormat.format(counts.reservedRatio)}. '
-        'Pendiente: ${Money.format(remaining)}, '
-        '${percentFormat.format(counts.availableRatio)}. '
-        'Total ventas: ${Money.format(collected + pending)}. '
-        '${raffle.totalTickets} tickets.';
+    final l10n = context.l10n;
+    final percentFormat = _percentFormat(l10n);
+    final semanticsLabel = l10n.summarySemantics(
+      Money.format(total),
+      Money.format(collected),
+      percentFormat.format(counts.soldRatio),
+      Money.format(pending),
+      percentFormat.format(counts.reservedRatio),
+      Money.format(remaining),
+      percentFormat.format(counts.availableRatio),
+      Money.format(collected + pending),
+      raffle.totalTickets,
+    );
 
     return Semantics(
       container: true,
       label: semanticsLabel,
       excludeSemantics: true,
-      child: _buildCard(collected, pending, remaining, total),
+      child: _buildCard(l10n, collected, pending, remaining, total),
     );
   }
 
-  Widget _buildCard(int collected, int pending, int remaining, int total) {
+  Widget _buildCard(AppLocalizations l10n, int collected, int pending,
+      int remaining, int total) {
+    final percentFormat = _percentFormat(l10n);
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -84,8 +91,8 @@ class FinancialSummary extends StatelessWidget {
                 size: 22,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Resumen Financiero',
+              Text(
+                l10n.summaryTitle,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -102,7 +109,7 @@ class FinancialSummary extends StatelessWidget {
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Text(
-                  '${raffle.totalTickets} Tickets',
+                  l10n.summaryTickets(raffle.totalTickets),
                   style: const TextStyle(
                     color: Colors.white60,
                     fontSize: 12,
@@ -113,8 +120,8 @@ class FinancialSummary extends StatelessWidget {
           ),
           Row(
             children: [
-              const Text(
-                'Meta De Ventas: ',
+              Text(
+                l10n.summaryGoal,
                 style: TextStyle(
                   color: Colors.white60,
                   fontSize: 14,
@@ -134,11 +141,23 @@ class FinancialSummary extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _summaryBox('Cobrado', collected, counts.soldRatio,
+              _summaryBox(
+                  l10n.summaryCollected,
+                  Icons.check_circle_outline,
+                  collected,
+                  percentFormat.format(counts.soldRatio),
                   const Color(0xFF00E676)),
-              _summaryBox('Reservado', pending, counts.reservedRatio,
+              _summaryBox(
+                  l10n.statusReserved,
+                  Icons.bookmark,
+                  pending,
+                  percentFormat.format(counts.reservedRatio),
                   const Color(0xFFFFD54F)),
-              _summaryBox('Pendiente', remaining, counts.availableRatio,
+              _summaryBox(
+                  l10n.summaryPending,
+                  Icons.access_time,
+                  remaining,
+                  percentFormat.format(counts.availableRatio),
                   const Color(0xFF9E9E9E)),
             ],
           ),
@@ -169,7 +188,7 @@ class FinancialSummary extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Total ventas: ${Money.format(collected + pending)}',
+                l10n.summaryTotalSales(Money.format(collected + pending)),
                 style: const TextStyle(color: Colors.white60, fontSize: 12),
               ),
             ],
@@ -179,8 +198,8 @@ class FinancialSummary extends StatelessWidget {
     );
   }
 
-  Widget _summaryBox(
-      String label, int valueMinor, double percent, Color color) {
+  Widget _summaryBox(String label, IconData icon, int valueMinor,
+      String percent, Color color) {
     return Column(
       children: [
         Container(
@@ -192,7 +211,7 @@ class FinancialSummary extends StatelessWidget {
           ),
           child: Center(
             child: Icon(
-              _getIconForLabel(label),
+              icon,
               color: color,
               size: 24,
             ),
@@ -213,24 +232,11 @@ class FinancialSummary extends StatelessWidget {
           style: const TextStyle(color: Colors.white70),
         ),
         Text(
-          percentFormat.format(percent),
+          percent,
           style: const TextStyle(fontSize: 12, color: Colors.white38),
         ),
       ],
     );
-  }
-
-  IconData _getIconForLabel(String label) {
-    switch (label) {
-      case 'Cobrado':
-        return Icons.check_circle_outline;
-      case 'Reservado':
-        return Icons.bookmark;
-      case 'Pendiente':
-        return Icons.access_time;
-      default:
-        return Icons.question_mark;
-    }
   }
 
   Widget _buildProgressBar() {

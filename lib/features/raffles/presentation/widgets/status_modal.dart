@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import 'dart:ui';
 
 class StatusModal extends StatefulWidget {
@@ -138,12 +139,12 @@ class _StatusModalState extends State<StatusModal>
                           ),
                         ),
                         const SizedBox(width: 16),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Cambiar Estado',
+                                context.l10n.statusChangeTitle,
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -152,7 +153,7 @@ class _StatusModalState extends State<StatusModal>
                               ),
                               SizedBox(height: 4),
                               Text(
-                                'Selecciona un nuevo estado para esta rifa',
+                                context.l10n.statusChangeHint,
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: Colors.white70,
@@ -163,7 +164,7 @@ class _StatusModalState extends State<StatusModal>
                         ),
                         IconButton(
                           onPressed: widget.onClose,
-                          tooltip: 'Cerrar',
+                          tooltip: context.l10n.close,
                           icon: const Icon(Icons.close, color: Colors.white70),
                           style: IconButton.styleFrom(
                             backgroundColor: Colors.white.withAlpha(26),
@@ -206,7 +207,7 @@ class _StatusModalState extends State<StatusModal>
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 12),
                           ),
-                          child: const Text('Cancelar'),
+                          child: Text(context.l10n.cancel),
                         ),
                       ],
                     ),
@@ -319,11 +320,11 @@ class _StatusModalState extends State<StatusModal>
   String _getStatusDisplayName(String status) {
     switch (status) {
       case 'active':
-        return 'Activa';
+        return context.l10n.raffleStatusActive;
       case 'inactive':
-        return 'Inactiva';
+        return context.l10n.raffleStatusInactive;
       case 'expired':
-        return 'Expirada';
+        return context.l10n.raffleStatusExpired;
       default:
         return status[0].toUpperCase() + status.substring(1);
     }
@@ -332,11 +333,11 @@ class _StatusModalState extends State<StatusModal>
   String _getStatusDescription(String status) {
     switch (status) {
       case 'active':
-        return 'La rifa está activa y se pueden vender tickets';
+        return context.l10n.statusActiveHint;
       case 'inactive':
-        return 'Pausada temporalmente, no se venderán tickets';
+        return context.l10n.statusInactiveHint;
       case 'expired':
-        return 'La rifa ha finalizado y ya no está disponible';
+        return context.l10n.statusExpiredHint;
       default:
         return '';
     }

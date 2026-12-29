@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import 'package:raffle/features/alerts/domain/app_alert.dart';
 import 'package:raffle/features/alerts/presentation/alert_navigator.dart';
 import 'package:raffle/features/alerts/presentation/alerts_cubit.dart';
@@ -23,7 +24,7 @@ import '../features/raffles/presentation/pages/trash_page.dart';
 /// `SettingsPage` no se podían abrir. `SettingsPage` ya se abre desde el
 /// engranaje de la barra; `HistoryPage` sigue pendiente de enlazar.
 class _Destination {
-  final String title;
+  final String Function(AppLocalizations l10n) title;
   final IconData icon;
   final Widget page;
 
@@ -45,21 +46,21 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
   /// Posición de la papelera en el menú inferior.
   static const int _trashTab = 2;
 
-  static const List<_Destination> _destinations = [
+  static final List<_Destination> _destinations = [
     _Destination(
-      title: 'Rifas',
+      title: (l10n) => l10n.navRaffles,
       icon: Icons.confirmation_number,
-      page: RaffleListPage(),
+      page: const RaffleListPage(),
     ),
     _Destination(
-      title: 'Sorteos',
+      title: (l10n) => l10n.navGiveaways,
       icon: Icons.card_giftcard,
-      page: GiveawaysListPage(),
+      page: const GiveawaysListPage(),
     ),
     _Destination(
-      title: 'Papelera',
+      title: (l10n) => l10n.navTrash,
       icon: Icons.delete,
-      page: TrashPage(),
+      page: const TrashPage(),
     ),
   ];
 
@@ -95,6 +96,14 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
       maybePromptForUpdate(context);
       _startAlerts();
     });
+  }
+
+  /// También se llama al cambiar de idioma: los avisos y las notificaciones
+  /// ya programadas pasan al nuevo.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _alerts.setLocalizations(context.l10n);
   }
 
   @override
@@ -166,6 +175,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final destination = _destinations[_currentIndex];
 
     return MultiBlocListener(
@@ -185,7 +195,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
       ],
       child: Scaffold(
         appBar: AppBar(
-          title: Text(destination.title),
+          title: Text(destination.title(l10n)),
           actions: [
             BlocBuilder<AlertsCubit, AlertsState>(
               buildWhen: (previous, current) =>
@@ -197,7 +207,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
             ),
             IconButton(
               icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Ajustes',
+              tooltip: l10n.settings,
               onPressed: _navigator.openSettings,
             ),
             // En la barra principal y no dentro de ajustes: la política de
@@ -207,7 +217,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
             // ícono que apretaría la barra en teléfonos pequeños.
             IconButton(
               icon: const Icon(Icons.help_outline),
-              tooltip: 'Ayuda',
+              tooltip: l10n.help,
               onPressed: _navigator.openHelp,
             ),
           ],
@@ -222,7 +232,7 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
           type: BottomNavigationBarType.fixed,
           items: [
             for (final d in _destinations)
-              BottomNavigationBarItem(icon: Icon(d.icon), label: d.title),
+              BottomNavigationBarItem(icon: Icon(d.icon), label: d.title(l10n)),
           ],
         ),
       ),

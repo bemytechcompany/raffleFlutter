@@ -5,6 +5,8 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/share/buyer_tickets_message.dart';
 
+import '../helpers/l10n.dart';
+
 Raffle buildRaffle() {
   final date = DateTime(2026, 12, 24);
   return Raffle(
@@ -50,7 +52,7 @@ void main() {
   });
 
   test('el mensaje de texto lista números, estados y totales', () {
-    final message = buildBuyerTicketsMessage(raffle, tickets);
+    final message = buildBuyerTicketsMessage(l10nEs, raffle, tickets);
     expect(message, contains('Boleto de la rifa: Rifa de Navidad'));
     expect(message, contains('Juega con: Lotería de Boyacá'));
     expect(message, contains('Fecha del sorteo: 24/12/2026'));
@@ -77,7 +79,7 @@ void main() {
     expect(totals.totalMinor, 2700000);
     expect(totals.unitPriceMinor, isNull);
 
-    final message = buildBuyerTicketsMessage(raffle, mixed);
+    final message = buildBuyerTicketsMessage(l10nEs, raffle, mixed);
     expect(message, contains('Total: ${Money.format(2700000)}'));
     expect(message, isNot(contains('Valor por número')),
         reason: 'no hay un único precio que dar');
@@ -89,13 +91,13 @@ void main() {
       ticket(2, 'sold').copyWith(priceMinor: 800000),
     ];
     expect(BuyerTicketTotals.of(raffle, old).unitPriceMinor, 800000);
-    expect(buildBuyerTicketsMessage(raffle, old),
+    expect(buildBuyerTicketsMessage(l10nEs, raffle, old),
         contains('Valor por número: ${Money.format(800000)}'));
   });
 
   test('si todo está pagado no habla de pendientes', () {
     final message = buildBuyerTicketsMessage(
-        raffle, [ticket(1, 'sold'), ticket(2, 'sold')]);
+        l10nEs, raffle, [ticket(1, 'sold'), ticket(2, 'sold')]);
     expect(message, contains('Todos pagados.'));
     expect(message, isNot(contains('Pendiente')));
   });

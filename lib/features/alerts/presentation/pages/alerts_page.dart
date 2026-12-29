@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/app_alert.dart';
 import '../alerts_cubit.dart';
@@ -41,7 +42,7 @@ class _AlertsPageState extends State<AlertsPage> {
   void _markFinished(AppAlert alert) {
     widget.onMarkFinished(alert.raffleId!);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('La rifa quedó marcada como finalizada.')),
+      SnackBar(content: Text(context.l10n.alertsMarkedFinished)),
     );
   }
 
@@ -49,12 +50,12 @@ class _AlertsPageState extends State<AlertsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Avisos'),
+        title: Text(context.l10n.alerts),
         actions: [
           if (widget.onOpenSettings != null)
             IconButton(
               icon: const Icon(Icons.settings_outlined),
-              tooltip: 'Ajustes',
+              tooltip: context.l10n.settings,
               onPressed: widget.onOpenSettings,
             ),
         ],
@@ -62,9 +63,9 @@ class _AlertsPageState extends State<AlertsPage> {
       body: BlocBuilder<AlertsCubit, AlertsState>(
         builder: (context, state) {
           if (!state.loaded) {
-            return const Center(
+            return Center(
               child:
-                  CircularProgressIndicator(semanticsLabel: 'Cargando avisos'),
+                  CircularProgressIndicator(semanticsLabel: context.l10n.alertsLoading),
             );
           }
           if (state.active.isEmpty) return const _EmptyAlerts();
@@ -126,7 +127,7 @@ class _AlertCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    alert.type.label,
+                    alert.type.label(context.l10n),
                     style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 13,
@@ -164,12 +165,12 @@ class _AlertCard extends StatelessWidget {
                     backgroundColor: AppColors.buttonGreenBackground,
                     foregroundColor: AppColors.buttonGreenForeground,
                   ),
-                  child: Text(_actionLabel(alert.target)),
+                  child: Text(_actionLabel(context.l10n, alert.target)),
                 ),
                 if (onMarkFinished != null)
                   OutlinedButton(
                     onPressed: onMarkFinished,
-                    child: const Text('Marcar como finalizada'),
+                    child: Text(context.l10n.alertsMarkFinished),
                   ),
               ],
             ),
@@ -179,11 +180,11 @@ class _AlertCard extends StatelessWidget {
     );
   }
 
-  static String _actionLabel(AlertTarget target) => switch (target.kind) {
-        AlertTargetKind.raffle => 'Abrir rifa',
-        AlertTargetKind.giveaway => 'Abrir sorteo',
-        AlertTargetKind.trash => 'Ir a la papelera',
-        AlertTargetKind.help => 'Ver tutoriales',
+  static String _actionLabel(AppLocalizations l10n, AlertTarget target) => switch (target.kind) {
+        AlertTargetKind.raffle => l10n.alertsOpenRaffle,
+        AlertTargetKind.giveaway => l10n.alertsOpenGiveaway,
+        AlertTargetKind.trash => l10n.alertsGoToTrash,
+        AlertTargetKind.help => l10n.alertsViewTutorials,
       };
 
   static IconData _icon(AlertType type) => switch (type) {
@@ -210,7 +211,7 @@ class _EmptyAlerts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
         padding: EdgeInsets.all(32),
         child: Column(
@@ -219,14 +220,13 @@ class _EmptyAlerts extends StatelessWidget {
             Icon(Icons.notifications_none, size: 64, color: Colors.grey),
             SizedBox(height: 16),
             Text(
-              'No tienes avisos pendientes.',
+              context.l10n.alertsEmptyTitle,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 16, color: AppColors.text),
             ),
             SizedBox(height: 8),
             Text(
-              'Aquí verás los sorteos de hoy y de mañana, las rifas sin '
-              'número ganador y las reservas sin pagar.',
+              context.l10n.alertsEmptyBody,
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary),
             ),

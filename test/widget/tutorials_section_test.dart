@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raffle/features/tutorials/data/youtube_playlist_feed.dart';
 import 'package:raffle/features/tutorials/presentation/tutorials_section.dart';
 
+import '../helpers/l10n.dart';
+
 final video = TutorialVideo(
   id: 'video00001',
   title: 'Cómo exportar la lista de compradores',
@@ -18,6 +20,9 @@ Future<void> pumpSection(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: SingleChildScrollView(
           child: TutorialsSection(
@@ -111,6 +116,9 @@ void main() {
     final pending = Completer<List<TutorialVideo>>();
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: TutorialsSection(loadVideos: () => pending.future),
         ),
@@ -134,6 +142,9 @@ void main() {
     ];
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SingleChildScrollView(
             child: TutorialsSection(

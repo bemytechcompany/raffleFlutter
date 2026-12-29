@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:raffle/core/l10n/l10n.dart';
+import 'package:raffle/core/l10n/locale_cubit.dart';
 import 'package:raffle/features/raffles/data/datasources/raffle_local_datasource.dart';
 import 'package:raffle/features/raffles/data/repositories/raffle_repository_impl.dart';
 import 'package:raffle/features/raffles/domain/repositories/raffle_repository.dart';
@@ -24,10 +27,19 @@ import 'features/giveaways/domain/use_cases/giveaway_use_cases.dart';
 import 'features/giveaways/domain/use_cases/participant_usecases.dart';
 import 'layout/main_layout.dart';
 import 'core/theme/app_theme.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Antes del primer frame: si se leyera después, quien eligió un idioma
+  // distinto al del teléfono vería un parpadeo en el otro al abrir la app.
+  final languageStore = LanguageStore();
+  var language = AppLanguage.system;
+  try {
+    language = await languageStore.load();
+  } catch (_) {
+    // Sin preferencias legibles se sigue el idioma del teléfono.
+  }
 
   // Las fuentes del póster van empaquetadas en google_fonts/ bajo licencia
   // OFL, que exige incluir el texto de la licencia en la app.
@@ -62,6 +74,9 @@ void main() {
       ],
       child: MultiBlocProvider(
         providers: [
+          BlocProvider(
+            create: (_) => LocaleCubit(languageStore, initial: language),
+          ),
           BlocProvider(create: (_) => RaffleBloc(raffleRepository)),
           BlocProvider(create: (_) => TrashBloc(raffleRepository)),
           BlocProvider(create: (_) => GiveawayBloc(giveawayUseCases)),
@@ -116,17 +131,15 @@ class MyApp extends StatelessWidget {
       // Para abrir el destino de una notificación desde fuera del árbol.
       navigatorKey: appNavigatorKey,
       theme: AppTheme.darkTheme,
-      locale: const Locale('es'), // Fuerza español
-      supportedLocales: const [
-        Locale('es'), // Solo español en este caso
-      ],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      // `null` sigue el idioma del teléfono. Si no es ninguno de los que
+      // tenemos, Flutter usa el primero de la lista (ver l10n.yaml).
+      locale: context.watch<LocaleCubit>().state.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       // Agregar el wrapper global aquí
       builder: (context, child) {
+        // Para lo que da formato sin tener un `context`, como `Money`.
+        Intl.defaultLocale = context.l10n.localeName;
         return GlobalKeyboardDismissWrapper(child: child ?? Container());
       },
       home: const MainLayout(),

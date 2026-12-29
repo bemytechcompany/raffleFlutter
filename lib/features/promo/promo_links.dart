@@ -47,8 +47,8 @@ abstract final class PromoLinks {
 
   /// Chat de WhatsApp con soporte, con el saludo ya escrito para que la
   /// persona solo tenga que enviarlo.
-  static final Uri supportWhatsApp = Uri.parse(
-    'https://wa.me/$supportWhatsAppNumber'
-    '?text=Hola%20BEMYTECH%2C%20necesito%20ayuda%20con%20Raffle',
-  );
+  static Uri supportWhatsApp(String greeting) => Uri.parse(
+        'https://wa.me/$supportWhatsAppNumber'
+        '?text=${Uri.encodeComponent(greeting)}',
+      );
 }

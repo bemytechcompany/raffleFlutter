@@ -14,6 +14,8 @@ import 'package:raffle/features/raffles/presentation/bloc/details/raffle_details
 import 'package:raffle/features/raffles/presentation/bloc/details/raffle_details_state.dart';
 import 'package:raffle/features/raffles/presentation/widgets/ticket_grid.dart';
 
+import '../helpers/l10n.dart';
+
 /// Repositorio en memoria.
 ///
 /// No se usa la base con `sqflite_common_ffi` como en los tests de datasource:
@@ -224,6 +226,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider.value(
           value: bloc,
           child: Scaffold(

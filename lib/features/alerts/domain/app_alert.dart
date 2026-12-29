@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Canal de Android por el que sale cada aviso.
 ///
@@ -6,34 +7,27 @@ import 'package:equatable/equatable.dart';
 /// Android: alguien puede querer callar los cobros sin perder el recordatorio
 /// del día del sorteo.
 enum AlertChannel {
-  draws(
-    id: 'sorteos',
-    label: 'Sorteos',
-    description:
-        'Recordatorios del día del sorteo y rifas que siguen sin ganador.',
-  ),
-  payments(
-    id: 'cobros',
-    label: 'Cobros',
-    description: 'Números reservados que siguen sin pagar.',
-  ),
-  trash(
-    id: 'papelera',
-    label: 'Papelera',
-    description: 'Rifas que están por borrarse de la papelera.',
-  );
+  draws(id: 'sorteos'),
+  payments(id: 'cobros'),
+  trash(id: 'papelera');
 
-  const AlertChannel({
-    required this.id,
-    required this.label,
-    required this.description,
-  });
+  const AlertChannel({required this.id});
 
   /// Identificador del canal en Android. No se puede cambiar una vez
   /// publicado: Android conserva los canales viejos y sus ajustes.
   final String id;
-  final String label;
-  final String description;
+
+  String label(AppLocalizations l10n) => switch (this) {
+        draws => l10n.alertChannelDraws,
+        payments => l10n.alertChannelPayments,
+        trash => l10n.alertChannelTrash,
+      };
+
+  String description(AppLocalizations l10n) => switch (this) {
+        draws => l10n.alertChannelDrawsHint,
+        payments => l10n.alertChannelPaymentsHint,
+        trash => l10n.alertChannelTrashHint,
+      };
 }
 
 /// Orden en el centro de avisos: lo urgente arriba.
@@ -46,60 +40,42 @@ enum AlertPriority { high, normal, low }
 enum AlertType {
   drawTomorrow(
     key: 'draw_tomorrow',
-    label: 'Sorteo mañana',
-    description:
-        'El día anterior, con los números libres y las reservas sin pagar.',
     channel: AlertChannel.draws,
     priority: AlertPriority.normal,
   ),
   drawToday(
     key: 'draw_today',
-    label: 'Día del sorteo',
-    description: 'Para sortear o registrar el número ganador ese mismo día.',
     channel: AlertChannel.draws,
     priority: AlertPriority.high,
   ),
   drawOverdue(
     key: 'draw_overdue',
-    label: 'Rifa vencida sin ganador',
-    description: 'Si pasó la fecha y la rifa sigue sin número ganador.',
     channel: AlertChannel.draws,
     priority: AlertPriority.high,
   ),
   unpaidReservations(
     key: 'unpaid_reservations',
-    label: 'Reservas sin pagar',
-    description:
-        'Dos días antes del sorteo y cuando una reserva pasa de 3 días.',
     channel: AlertChannel.payments,
     priority: AlertPriority.normal,
   ),
   giveawayToday(
     key: 'giveaway_today',
-    label: 'Sorteos entre participantes',
-    description: 'El día del sorteo y mientras siga pendiente.',
     channel: AlertChannel.draws,
     priority: AlertPriority.normal,
   ),
   trashExpiring(
     key: 'trash_expiring',
-    label: 'Papelera por vencer',
-    description: 'Tres días antes de que una rifa se borre para siempre.',
     channel: AlertChannel.trash,
     priority: AlertPriority.normal,
   ),
   soldOut(
     key: 'sold_out',
-    label: 'Rifa agotada',
-    description: 'Cuando ya no quedan números libres. Solo en la app.',
     channel: AlertChannel.draws,
     priority: AlertPriority.low,
     phone: false,
   ),
   newTutorial(
     key: 'new_tutorial',
-    label: 'Nuevos tutoriales',
-    description: 'Cuando hay un video nuevo en «Ayuda». Solo en la app.',
     channel: AlertChannel.draws,
     priority: AlertPriority.low,
     phone: false,
@@ -107,8 +83,6 @@ enum AlertType {
 
   const AlertType({
     required this.key,
-    required this.label,
-    required this.description,
     required this.channel,
     required this.priority,
     this.phone = true,
@@ -116,14 +90,34 @@ enum AlertType {
 
   /// Clave con la que se guarda el ajuste. Estable aunque cambie el texto.
   final String key;
-  final String label;
-  final String description;
   final AlertChannel channel;
   final AlertPriority priority;
 
   /// `false` para los avisos que solo tienen sentido con la app abierta:
   /// nunca se programan como notificación del teléfono.
   final bool phone;
+
+  String label(AppLocalizations l10n) => switch (this) {
+        drawTomorrow => l10n.alertTypeDrawTomorrow,
+        drawToday => l10n.alertTypeDrawToday,
+        drawOverdue => l10n.alertTypeDrawOverdue,
+        unpaidReservations => l10n.alertTypeUnpaid,
+        giveawayToday => l10n.alertTypeGiveawayToday,
+        trashExpiring => l10n.alertTypeTrashExpiring,
+        soldOut => l10n.alertTypeSoldOut,
+        newTutorial => l10n.alertTypeNewTutorial,
+      };
+
+  String description(AppLocalizations l10n) => switch (this) {
+        drawTomorrow => l10n.alertTypeDrawTomorrowHint,
+        drawToday => l10n.alertTypeDrawTodayHint,
+        drawOverdue => l10n.alertTypeDrawOverdueHint,
+        unpaidReservations => l10n.alertTypeUnpaidHint,
+        giveawayToday => l10n.alertTypeGiveawayTodayHint,
+        trashExpiring => l10n.alertTypeTrashExpiringHint,
+        soldOut => l10n.alertTypeSoldOutHint,
+        newTutorial => l10n.alertTypeNewTutorialHint,
+      };
 }
 
 /// Posición de cada aviso dentro del bloque de diez ids de su rifa o sorteo.

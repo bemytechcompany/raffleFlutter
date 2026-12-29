@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../pages/giveaway_create_page.dart';
 
@@ -20,7 +21,7 @@ class CreateGiveawayButton extends StatelessWidget {
         );
       },
       icon: const Icon(Icons.add),
-      label: const Text('Nuevo sorteo'),
+      label: Text(context.l10n.giveawayNew),
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:raffle/features/promo/castevo_banner.dart';
 import 'package:raffle/features/promo/promo_links.dart';
 
+import '../helpers/l10n.dart';
+
 const rafflesUrl = 'https://castevo.com/?utm_source=raffle_app'
     '&utm_medium=banner&utm_campaign=castevo&utm_content=rifas';
 const giveawaysUrl = 'https://castevo.com/?utm_source=raffle_app'
@@ -18,6 +20,9 @@ Future<void> pumpBanner(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
           textScaler: TextScaler.linear(textScale),
@@ -59,7 +64,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpBanner(tester);
 
-    expect(find.bySemanticsLabel(CastevoBanner.semanticsLabel), findsOneWidget);
+    expect(find.bySemanticsLabel(l10nEs.promoSemantics), findsOneWidget);
     // Los renglones no se leen otra vez por separado.
     expect(find.bySemanticsLabel('Gestiona todo tu negocio'), findsNothing);
 
@@ -71,7 +76,7 @@ void main() {
     expect(
       order,
       containsAllInOrder([
-        CastevoBanner.semanticsLabel,
+        l10nEs.promoSemantics,
         'Conocer',
         'Cerrar publicidad',
       ]),

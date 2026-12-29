@@ -4,6 +4,8 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/widgets/ticket_export_widget.dart';
 
+import '../helpers/l10n.dart';
+
 Raffle buildRaffle({String? prize, String gameType = 'app'}) {
   final date = DateTime(2026, 12, 31);
   return Raffle(
@@ -38,6 +40,9 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(body: SingleChildScrollView(child: child)),
     ));
     await tester.pumpAndSettle();

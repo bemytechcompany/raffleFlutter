@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:raffle/core/money/money.dart';
 
 void main() {
@@ -10,6 +11,32 @@ void main() {
 
     test('acepta coma como separador decimal', () {
       expect(Money.tryParse('1000,50'), 100050);
+    });
+
+    for (final locale in ['es', 'en']) {
+      test('tres cifras tras el separador son miles ($locale)', () {
+        final previous = Intl.defaultLocale;
+        addTearDown(() => Intl.defaultLocale = previous);
+        Intl.defaultLocale = locale;
+
+        expect(Money.tryParse('10.000'), 1000000);
+        expect(Money.tryParse('10,000'), 1000000);
+        expect(Money.tryParse('1.000.000'), 100000000);
+        expect(Money.tryParse('1,000,000'), 100000000);
+        expect(Money.tryParse('1.500,50'), 150050);
+        expect(Money.tryParse('1,500.50'), 150050);
+      });
+    }
+
+    test('con menos de tres cifras sigue siendo decimal', () {
+      expect(Money.tryParse('10.5'), 1050);
+      expect(Money.tryParse('10,50'), 1050);
+      expect(Money.tryParse('0.500'), 50);
+    });
+
+    test('devuelve null si los miles están mal agrupados', () {
+      expect(Money.tryParse('10.00.000'), isNull);
+      expect(Money.tryParse('1.000,000'), isNull);
     });
 
     test('ignora espacios alrededor', () {

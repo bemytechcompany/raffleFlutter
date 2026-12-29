@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:raffle/core/l10n/l10n.dart';
 import 'package:raffle/features/tutorials/data/youtube_playlist_feed.dart';
 
 import '../data/alert_local_datasource.dart';
@@ -86,6 +88,10 @@ class AlertsCubit extends Cubit<AlertsState> {
   final DateTime Function() _clock;
   final Duration trashRetention;
 
+  /// Idioma de los avisos. Lo fija la pantalla principal; el español es solo
+  /// hasta que lo haga.
+  AppLocalizations _l10n = lookupAppLocalizations(const Locale('es'));
+
   List<AppAlert> _upcoming = const [];
   TutorialInfo? _latestTutorial;
   bool _tutorialsRequested = false;
@@ -99,6 +105,16 @@ class AlertsCubit extends Cubit<AlertsState> {
   /// Notificaciones tocadas con la app abierta o en segundo plano.
   Stream<AlertTarget> get notificationTaps =>
       _scheduler?.taps ?? const Stream<AlertTarget>.empty();
+
+  /// Cambia el idioma de los avisos.
+  ///
+  /// Las notificaciones ya programadas llevan el texto escrito, así que se
+  /// vuelven a programar: si no, seguirían saliendo en el idioma anterior.
+  Future<void> setLocalizations(AppLocalizations l10n) async {
+    if (l10n.localeName == _l10n.localeName) return;
+    _l10n = l10n;
+    if (state.loaded || _refreshing != null) await sync();
+  }
 
   /// Arranque: lee, programa y busca tutoriales nuevos en segundo plano.
   Future<void> start() async {
@@ -145,6 +161,7 @@ class AlertsCubit extends Cubit<AlertsState> {
         now: now,
         data: data,
         settings: settings,
+        l10n: _l10n,
         trashRetention: trashRetention,
       );
       _upcoming = alerts.upcomingAfter(now);
@@ -172,6 +189,7 @@ class AlertsCubit extends Cubit<AlertsState> {
       await scheduler.syncAll(
         state.settings.phoneEnabled ? _upcoming : const [],
         now: _clock(),
+        l10n: _l10n,
       );
     } catch (_) {
       // Sin plugin (o si el sistema lo rechaza) la campana sigue sirviendo.

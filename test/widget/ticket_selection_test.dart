@@ -8,6 +8,7 @@ import 'package:raffle/features/raffles/presentation/bloc/details/raffle_details
 import 'package:raffle/features/raffles/presentation/pages/raffle_details_page.dart';
 import 'package:raffle/features/raffles/presentation/widgets/ticket_export_widget.dart';
 
+import '../helpers/l10n.dart';
 import 'ticket_grid_draw_test.dart' show InMemoryRaffleRepository;
 
 Raffle buildRaffle({
@@ -72,6 +73,9 @@ Future<InMemoryRaffleRepository> pumpPage(
 
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider.value(
         value: bloc,
         child: const RaffleDetailsPage(raffleId: 1),
@@ -416,6 +420,9 @@ void main() {
     }).where((t) => t.status != 'available').toList();
 
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: SingleChildScrollView(
           child: TicketExportWidget.forBuyer(tickets: tickets, raffle: raffle),

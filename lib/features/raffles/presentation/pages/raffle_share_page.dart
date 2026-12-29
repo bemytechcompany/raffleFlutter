@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:raffle/core/money/money.dart';
 import 'package:raffle/core/share/share_origin.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/entities/raffle.dart';
 import '../../domain/entities/ticket.dart';
@@ -44,7 +45,9 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
   /// ancho en cualquier teléfono; la vista previa se escala con FittedBox.
   static const double _posterWidth = 360;
 
-  static const String _defaultFontLabel = 'Según plantilla';
+  /// Valor del menú de fuentes para «Según plantilla». No es el texto que se
+  /// muestra, que cambia con el idioma.
+  static const String _defaultFontValue = '';
   static const List<String> _fontOptions = [
     'Poppins',
     'Montserrat',
@@ -80,8 +83,11 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
   File? backgroundImage;
   bool useBackgroundImage = false;
 
-  final TextEditingController messageController =
-      TextEditingController(text: '¡Participa en nuestra rifa!');
+  final TextEditingController messageController = TextEditingController();
+
+  /// Mensaje por defecto en el idioma actual, para no pisar uno escrito a
+  /// mano si el idioma cambia con esta pantalla abierta.
+  String? _defaultMessage;
   final TextEditingController responsibleController = TextEditingController();
   final TextEditingController prizeController = TextEditingController();
   final TextEditingController contactController = TextEditingController();
@@ -113,6 +119,16 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
     if (widget.raffle.hasPrize) {
       prizeController.text = widget.raffle.prize!.trim();
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = context.l10n.posterDefaultMessage;
+    if (_defaultMessage == null || messageController.text == _defaultMessage) {
+      messageController.text = next;
+    }
+    _defaultMessage = next;
   }
 
   @override
@@ -169,7 +185,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
         });
       }
     } catch (e) {
-      _showMessage('Error al seleccionar imagen: $e');
+      _showMessage((l10n) => l10n.posterPickImageError('$e'));
     }
   }
 
@@ -194,8 +210,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
 
       final pngBytes = await _capturePreview();
       if (pngBytes == null) {
-        _showMessage(
-            'No se pudo capturar la vista previa. Inténtalo de nuevo.');
+        _showMessage((l10n) => l10n.posterCaptureError);
         return;
       }
 
@@ -205,7 +220,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
         await _saveImageToGallery(pngBytes);
       }
     } catch (e) {
-      _showMessage('Error al exportar: $e');
+      _showMessage((l10n) => l10n.errorExporting('$e'));
     } finally {
       if (mounted) {
         setState(() => isProcessing = false);
@@ -247,6 +262,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
   /// lector de pantalla no puede leerla.
   Future<void> _shareAvailableAsText() async {
     final message = buildAvailableNumbersMessage(
+      context.l10n,
       widget.raffle,
       widget.tickets,
       note: messageController.text,
@@ -256,12 +272,12 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
       await SharePlus.instance.share(
         ShareParams(
           text: message,
-          subject: 'Números disponibles - ${widget.raffle.name}',
+          subject: context.l10n.posterAvailableSubject(widget.raffle.name),
           sharePositionOrigin: shareOrigin,
         ),
       );
     } catch (e) {
-      _showMessage('Error al compartir: $e');
+      _showMessage((l10n) => l10n.errorSharing('$e'));
     }
   }
 
@@ -273,7 +289,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
       hasAccess = await Gal.requestAccess(toAlbum: true);
     }
     if (!hasAccess) {
-      _showMessage('Permiso de galería denegado');
+      _showMessage((l10n) => l10n.galleryPermissionDenied);
       return;
     }
     await Gal.putImageBytes(
@@ -281,13 +297,15 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
       album: 'RaffleShares',
       name: _exportFileName(),
     );
-    _showMessage('Imagen guardada en la galería');
+    _showMessage((l10n) => l10n.imageSavedToGallery);
   }
 
-  void _showMessage(String message) {
+  /// Recibe una función y no el texto porque casi siempre se llama después de
+  /// un `await`: el idioma se lee aquí, ya comprobado que sigue montado.
+  void _showMessage(String Function(AppLocalizations l10n) message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(content: Text(message(context.l10n))),
     );
   }
 
@@ -299,7 +317,8 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
         .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
         .replaceAll(RegExp(r'^_+|_+$'), '');
     final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
-    return 'rifa_${slug.isEmpty ? 'poster' : slug}_$stamp';
+    return '${context.l10n.posterFilePrefix}_'
+        '${slug.isEmpty ? 'poster' : slug}_$stamp';
   }
 
   /// Mismo formato que la rejilla de la rifa: con ceros a la izquierda cuando
@@ -365,7 +384,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Aceptar'),
+            child: Text(context.l10n.accept),
           ),
         ],
       ),
@@ -396,7 +415,6 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
   // ---------------------------------------------------------------------------
 
   Widget _buildPoster() {
-    final dateFormat = DateFormat('dd/MM/yyyy', 'es');
     final responsible = responsibleController.text.trim();
     final prize = prizeController.text.trim();
     final contact = contactController.text.trim();
@@ -472,7 +490,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Text(
-                      'Responsable: $responsible',
+                      context.l10n.posterResponsibleIs(responsible),
                       style: _posterTextStyle(fontSize: 14),
                       textAlign: TextAlign.center,
                     ),
@@ -480,7 +498,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                 ],
                 const SizedBox(height: 16),
                 if (showDateAndLottery) ...[
-                  _buildInfoPanel(dateFormat),
+                  _buildInfoPanel(),
                   const SizedBox(height: 16),
                 ],
                 if (prize.isNotEmpty || showPrice)
@@ -491,10 +509,11 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (prize.isNotEmpty) _buildPill('Premio: $prize'),
+                        if (prize.isNotEmpty) _buildPill(context.l10n.prizeIs(prize)),
                         if (showPrice)
                           _buildPill(
-                            'Precio: ${Money.format(widget.raffle.priceMinor)}',
+                            context.l10n.priceIs(
+                                Money.format(widget.raffle.priceMinor)),
                           ),
                       ],
                     ),
@@ -549,7 +568,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
   }
 
   /// Recuadro con lotería y fecha.
-  Widget _buildInfoPanel(DateFormat dateFormat) {
+  Widget _buildInfoPanel() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -563,13 +582,13 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
           if (widget.raffle.gameType == 'lottery') ...[
             _buildInfoRow(
               Icons.confirmation_number_outlined,
-              'Lotería: ${widget.raffle.lotteryNumber}',
+              context.l10n.lotteryIs(widget.raffle.lotteryNumber),
             ),
             const SizedBox(height: 8),
           ],
           _buildInfoRow(
             Icons.calendar_today,
-            'Fecha: ${dateFormat.format(widget.raffle.date)}',
+            context.l10n.dateIs(context.l10n.formatDate(widget.raffle.date)),
           ),
         ],
       ),
@@ -678,11 +697,11 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
           // así la leyenda nunca desborda el ancho fijo del póster.
           Row(
             children: [
-              _buildStatusLabel('Vendidos', sold, total, soldColors.background),
+              _buildStatusLabel(context.l10n.statusSoldPlural, sold, total, soldColors.background),
               _buildStatusLabel(
-                  'Reservados', reserved, total, reservedColors.background),
+                  context.l10n.statusReservedPlural, reserved, total, reservedColors.background),
               _buildStatusLabel(
-                  'Disponibles', available, total, availableColors.background),
+                  context.l10n.statusAvailablePlural, available, total, availableColors.background),
             ],
           ),
         ],
@@ -875,7 +894,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Plantilla'),
+        _buildSectionTitle(context.l10n.posterTemplate),
         SizedBox(
           height: 112,
           child: ListView.separated(
@@ -901,26 +920,26 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Datos del póster'),
+        _buildSectionTitle(context.l10n.posterDetails),
         _buildPosterField(
           responsibleController,
-          label: 'Responsable',
-          hint: 'Nombre de quien organiza',
+          label: context.l10n.posterResponsible,
+          hint: context.l10n.posterResponsibleHint,
         ),
         _buildPosterField(
           prizeController,
-          label: 'Premio',
-          hint: 'Ej.: una moto o \$1.000.000',
+          label: context.l10n.prize,
+          hint: context.l10n.posterPrizeHint,
         ),
         _buildPosterField(
           contactController,
-          label: 'Contacto',
-          hint: 'WhatsApp o teléfono',
+          label: context.l10n.contact,
+          hint: context.l10n.posterContactHint,
         ),
         _buildPosterField(
           phraseController,
-          label: 'Frase',
-          hint: 'Ej.: Juega el viernes con la Lotería de Risaralda',
+          label: context.l10n.posterPhrase,
+          hint: context.l10n.posterPhraseHint,
           maxLines: 2,
         ),
       ],
@@ -951,8 +970,8 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
 
   Widget _buildBackgroundSection() {
     return ExpansionTile(
-      title: const Text('Fondo'),
-      subtitle: Text(useBackgroundImage ? 'Imagen' : 'Color sólido'),
+      title: Text(context.l10n.posterBackground),
+      subtitle: Text(useBackgroundImage ? context.l10n.posterImage : context.l10n.posterSolidColor),
       children: [
         // El grupo lo gestiona el ancestro `RadioGroup`; cada `Radio` solo
         // declara su valor.
@@ -964,14 +983,14 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
           child: Column(
             children: [
               ListTile(
-                title: const Text('Color sólido'),
+                title: Text(context.l10n.posterSolidColor),
                 leading: const Radio<bool>(value: false),
                 trailing: _buildColorSwatch(
                   color: selectedBackgroundColor,
                   onTap: useBackgroundImage
                       ? null
                       : () => _pickColor(
-                            title: 'Color de fondo',
+                            title: context.l10n.posterBackgroundColor,
                             initialColor: selectedBackgroundColor,
                             onChanged: (color) =>
                                 selectedBackgroundColor = color,
@@ -979,12 +998,12 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                 ),
               ),
               ListTile(
-                title: const Text('Imagen'),
-                subtitle: const Text('Reemplaza el color y el patrón'),
+                title: Text(context.l10n.posterImage),
+                subtitle: Text(context.l10n.posterImageHint),
                 leading: const Radio<bool>(value: true),
                 trailing: IconButton(
                   icon: const Icon(Icons.image),
-                  tooltip: 'Elegir imagen de fondo',
+                  tooltip: context.l10n.posterChooseImage,
                   onPressed: useBackgroundImage ? _pickBackgroundImage : null,
                 ),
               ),
@@ -997,13 +1016,13 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
 
   Widget _buildFontSelector() {
     return ListTile(
-      title: const Text('Fuente del texto'),
+      title: Text(context.l10n.posterFont),
       trailing: DropdownButton<String>(
-        value: selectedFontFamily ?? _defaultFontLabel,
+        value: selectedFontFamily ?? _defaultFontValue,
         items: [
-          const DropdownMenuItem(
-            value: _defaultFontLabel,
-            child: Text(_defaultFontLabel),
+          DropdownMenuItem(
+            value: _defaultFontValue,
+            child: Text(context.l10n.posterDefaultFont),
           ),
           for (final family in _fontOptions)
             DropdownMenuItem(
@@ -1012,7 +1031,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
             ),
         ],
         onChanged: (value) => setState(() {
-          selectedFontFamily = value == _defaultFontLabel ? null : value;
+          selectedFontFamily = value == _defaultFontValue ? null : value;
         }),
       ),
     );
@@ -1020,18 +1039,18 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
 
   Widget _buildTicketColorsSection() {
     return ExpansionTile(
-      title: const Text('Colores de los tickets'),
-      subtitle: const Text('Fondo y texto según el estado'),
+      title: Text(context.l10n.posterTicketColors),
+      subtitle: Text(context.l10n.posterTicketColorsHint),
       children: [
-        _buildStatusColorRow('Disponibles', availableColors),
-        _buildStatusColorRow('Reservados', reservedColors),
-        _buildStatusColorRow('Vendidos', soldColors),
+        _buildStatusColorRow(context.l10n.statusAvailablePlural, availableColors),
+        _buildStatusColorRow(context.l10n.statusReservedPlural, reservedColors),
+        _buildStatusColorRow(context.l10n.statusSoldPlural, soldColors),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
             onPressed: () => setState(() => _resetTicketColorsTo(template)),
             icon: const Icon(Icons.restart_alt),
-            label: const Text('Restablecer'),
+            label: Text(context.l10n.posterRestore),
           ),
         ),
       ],
@@ -1048,27 +1067,27 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
             child: Text(label, overflow: TextOverflow.ellipsis),
           ),
           _buildLabeledSwatch(
-            label: 'Fondo',
+            label: context.l10n.posterBackground,
             color: colors.background,
             onTap: () => _pickColor(
-              title: 'Fondo de $label',
+              title: context.l10n.posterBackgroundOf(label),
               initialColor: colors.background,
               onChanged: (color) => colors.background = color,
             ),
           ),
           const SizedBox(width: 12),
           _buildLabeledSwatch(
-            label: 'Texto',
+            label: context.l10n.posterText,
             color: colors.text ?? selectedTextColor,
             onTap: () => _pickColor(
-              title: 'Texto de $label',
+              title: context.l10n.posterTextOf(label),
               initialColor: colors.text ?? selectedTextColor,
               onChanged: (color) => colors.text = color,
             ),
           ),
           IconButton(
             icon: const Icon(Icons.undo),
-            tooltip: 'Usar el color de texto global',
+            tooltip: context.l10n.posterUseGlobalText,
             visualDensity: VisualDensity.compact,
             onPressed: usesGlobalText
                 ? null
@@ -1098,35 +1117,35 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionTitle('Elementos visibles'),
+        _buildSectionTitle(context.l10n.posterVisibleElements),
         SwitchListTile(
-          title: const Text('Mostrar fecha y lotería'),
+          title: Text(context.l10n.posterShowDate),
           value: showDateAndLottery,
           onChanged: (value) => setState(() => showDateAndLottery = value),
         ),
         SwitchListTile(
-          title: const Text('Mostrar precio'),
+          title: Text(context.l10n.posterShowPrice),
           value: showPrice,
           onChanged: (value) => setState(() => showPrice = value),
         ),
         SwitchListTile(
-          title: const Text('Mostrar barra de progreso'),
+          title: Text(context.l10n.posterShowProgress),
           value: showProgressBar,
           onChanged: (value) => setState(() => showProgressBar = value),
         ),
         SwitchListTile(
-          title: const Text('Mostrar detalles de porcentaje'),
+          title: Text(context.l10n.posterShowPercent),
           value: showPercentageDetails,
           onChanged: (value) => setState(() => showPercentageDetails = value),
         ),
         SwitchListTile(
-          title: const Text('Texto en negrita'),
+          title: Text(context.l10n.posterBoldText),
           value: isBoldText,
           onChanged: (value) => setState(() => isBoldText = value),
         ),
         if (widget.raffle.imagePath != null) ...[
           SwitchListTile(
-            title: const Text('Mostrar logo'),
+            title: Text(context.l10n.posterShowLogo),
             value: showLogo,
             onChanged: (value) => setState(() {
               showLogo = value;
@@ -1135,12 +1154,12 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
           ),
           if (showLogo) ...[
             SwitchListTile(
-              title: const Text('Logo redondeado'),
+              title: Text(context.l10n.posterRoundLogo),
               value: isLogoRounded,
               onChanged: (value) => setState(() => isLogoRounded = value),
             ),
             ListTile(
-              title: const Text('Tamaño del logo'),
+              title: Text(context.l10n.posterLogoSize),
               subtitle: Slider(
                 value: logoSize,
                 min: 60,
@@ -1151,7 +1170,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
           ],
         ],
         ListTile(
-          title: const Text('Tamaño del título'),
+          title: Text(context.l10n.posterTitleSize),
           subtitle: Slider(
             value: titleSize,
             min: 18,
@@ -1160,7 +1179,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
           ),
         ),
         ListTile(
-          title: const Text('Opacidad de los tickets'),
+          title: Text(context.l10n.posterTicketOpacity),
           subtitle: Slider(
             value: gridOpacity,
             min: 0.3,
@@ -1176,18 +1195,18 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Compartir Rifa'),
+        title: Text(context.l10n.posterTitle),
         actions: [
           if (!isProcessing) ...[
             IconButton(
               icon: const Icon(Icons.share),
               onPressed: () => _exportImage(share: true),
-              tooltip: 'Compartir',
+              tooltip: context.l10n.share,
             ),
             IconButton(
               icon: const Icon(Icons.download),
               onPressed: () => _exportImage(share: false),
-              tooltip: 'Guardar',
+              tooltip: context.l10n.save,
             ),
           ] else
             const Padding(
@@ -1208,7 +1227,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
             // TalkBack la anuncia como una imagen: leer uno a uno los cien
             // números del póster no le sirve a nadie.
             Semantics(
-              label: 'Vista previa del póster de la rifa',
+              label: context.l10n.posterPreview,
               image: true,
               excludeSemantics: true,
               child: Padding(
@@ -1232,7 +1251,7 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
               child: OutlinedButton.icon(
                 onPressed: _shareAvailableAsText,
                 icon: const Icon(Icons.text_snippet_outlined),
-                label: const Text('Compartir disponibles como texto'),
+                label: Text(context.l10n.posterShareText),
               ),
             ),
 
@@ -1245,8 +1264,8 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Personalización',
+                      Text(
+                        context.l10n.posterCustomize,
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -1259,11 +1278,11 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                       const SizedBox(height: 8),
                       _buildBackgroundSection(),
                       ListTile(
-                        title: const Text('Color de texto'),
+                        title: Text(context.l10n.posterTextColor),
                         trailing: _buildColorSwatch(
                           color: selectedTextColor,
                           onTap: () => _pickColor(
-                            title: 'Color de texto',
+                            title: context.l10n.posterTextColor,
                             initialColor: selectedTextColor,
                             onChanged: (color) => selectedTextColor = color,
                           ),
@@ -1277,8 +1296,8 @@ class _RaffleSharePageState extends State<RaffleSharePage> {
                         padding: const EdgeInsets.all(16),
                         child: TextField(
                           controller: messageController,
-                          decoration: const InputDecoration(
-                            labelText: 'Mensaje al compartir',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.posterShareMessage,
                             border: OutlineInputBorder(),
                           ),
                           maxLines: 2,

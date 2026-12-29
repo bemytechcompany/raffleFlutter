@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../data/youtube_playlist_feed.dart';
@@ -66,6 +67,7 @@ class _TutorialsSectionState extends State<TutorialsSection> {
   /// Fuera de la app: en la de YouTube el video se ve mejor y es más
   /// accesible con TalkBack que un reproductor embebido.
   Future<void> _open(Uri url) async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     var opened = false;
     try {
@@ -76,7 +78,7 @@ class _TutorialsSectionState extends State<TutorialsSection> {
     }
     if (!opened) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir YouTube')),
+        SnackBar(content: Text(l10n.couldNotOpen('YouTube'))),
       );
     }
   }
@@ -87,7 +89,7 @@ class _TutorialsSectionState extends State<TutorialsSection> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Tutoriales')),
+          appBar: AppBar(title: Text(context.l10n.tutorials)),
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -111,8 +113,8 @@ class _TutorialsSectionState extends State<TutorialsSection> {
         if (widget.showHeader) ...[
           Semantics(
             header: true,
-            child: const Text(
-              'Tutoriales en video',
+            child: Text(
+              context.l10n.tutorialsTitle,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -121,8 +123,8 @@ class _TutorialsSectionState extends State<TutorialsSection> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Videos cortos para sacarle el máximo provecho a la app.',
+          Text(
+            context.l10n.tutorialsHint,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
           ),
           const SizedBox(height: 12),
@@ -131,28 +133,27 @@ class _TutorialsSectionState extends State<TutorialsSection> {
           future: _videos,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Padding(
+              return Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Center(
                   child: CircularProgressIndicator(
-                    semanticsLabel: 'Cargando tutoriales',
+                    semanticsLabel: context.l10n.tutorialsLoading,
                   ),
                 ),
               );
             }
             if (snapshot.hasError) {
               return _Notice(
-                message: 'No se pudieron cargar los tutoriales. '
-                    'Revisa tu conexión a internet.',
-                actionLabel: 'Reintentar',
+                message: context.l10n.tutorialsLoadError,
+                actionLabel: context.l10n.retry,
                 onAction: _retry,
               );
             }
 
             final videos = snapshot.data ?? const <TutorialVideo>[];
             if (videos.isEmpty) {
-              return const _Notice(
-                message: 'Pronto publicaremos tutoriales aquí.',
+              return _Notice(
+                message: context.l10n.tutorialsEmpty,
               );
             }
             final limit = widget.maxVisible;
@@ -173,12 +174,12 @@ class _TutorialsSectionState extends State<TutorialsSection> {
                       ? TextButton.icon(
                           onPressed: () => _openAll(videos),
                           icon: const Icon(Icons.video_library_outlined),
-                          label: Text('Ver los ${videos.length} tutoriales'),
+                          label: Text(context.l10n.tutorialsViewAll(videos.length)),
                         )
                       : TextButton.icon(
                           onPressed: () => _open(tutorialsPlaylistUrl),
                           icon: const Icon(Icons.playlist_play),
-                          label: const Text('Ver todos en YouTube'),
+                          label: Text(context.l10n.tutorialsViewOnYoutube),
                         ),
                 ),
               ],
@@ -198,12 +199,12 @@ class _VideoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = formatTutorialDate(video.published);
+    final date = context.l10n.formatLongDate(video.published.toLocal());
 
     // Un solo botón para TalkBack, con el título y la fecha completos.
     return Semantics(
       button: true,
-      label: 'Video: ${video.title}. Publicado el $date',
+      label: context.l10n.tutorialSemantics(video.title, date),
       excludeSemantics: true,
       onTap: onTap,
       child: Card(

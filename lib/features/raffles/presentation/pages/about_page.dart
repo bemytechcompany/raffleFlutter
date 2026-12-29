@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
@@ -21,6 +22,7 @@ class AboutPage extends StatelessWidget {
   static const String _siteUrl = 'https://bemytech.io';
 
   Future<void> _open(BuildContext context, String url) async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final uri = Uri.parse(url);
 
@@ -31,7 +33,7 @@ class AboutPage extends StatelessWidget {
 
     if (!opened) {
       messenger.showSnackBar(
-        SnackBar(content: Text('No se pudo abrir $url')),
+        SnackBar(content: Text(l10n.couldNotOpen(url))),
       );
     }
   }
@@ -39,7 +41,7 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Acerca de')),
+      appBar: AppBar(title: Text(context.l10n.about)),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         children: [
@@ -53,8 +55,8 @@ class AboutPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'Rifas y Sorteos',
+          Text(
+            context.l10n.aboutTagline,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 22,
@@ -63,21 +65,21 @@ class AboutPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Desarrollada por BeMyTech',
+          Text(
+            context.l10n.aboutDevelopedBy,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
           ),
           const SizedBox(height: 32),
           _LinkTile(
             icon: Icons.privacy_tip_outlined,
-            label: 'Política de privacidad',
+            label: context.l10n.aboutPrivacy,
             onTap: () => _open(context, _privacyUrl),
           ),
           const SizedBox(height: 12),
           _LinkTile(
             icon: Icons.description_outlined,
-            label: 'Términos y condiciones',
+            label: context.l10n.aboutTerms,
             onTap: () => _open(context, _termsUrl),
           ),
           const SizedBox(height: 12),
@@ -93,9 +95,8 @@ class AboutPage extends StatelessWidget {
             onTap: () => _open(context, _siteUrl),
           ),
           const SizedBox(height: 32),
-          const Text(
-            'Los datos de tus rifas y sorteos se guardan solo en este '
-            'dispositivo.',
+          Text(
+            context.l10n.aboutLocalData,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textHint, fontSize: 13),
           ),

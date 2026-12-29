@@ -4,6 +4,8 @@ import 'package:raffle/features/alerts/domain/alert_data.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket_counts.dart';
 
+import '../helpers/l10n.dart';
+
 /// Jueves 17 de diciembre de 2026, 10:00, hora del teléfono.
 final DateTime fixedNow = DateTime(2026, 12, 17, 10);
 
@@ -97,8 +99,18 @@ class FakeNotificationGateway implements NotificationGateway {
     pending.clear();
   }
 
+  /// Idioma con el que se crearon los canales por última vez.
+  String? channelsLocale;
+
   @override
-  Future<void> schedule(ScheduledNotification notification) async {
+  Future<void> createChannels(AppLocalizations l10n) async =>
+      channelsLocale = l10n.localeName;
+
+  @override
+  Future<void> schedule(
+    ScheduledNotification notification,
+    AppLocalizations l10n,
+  ) async {
     if (failingIds.contains(notification.id)) {
       throw StateError('rechazada');
     }

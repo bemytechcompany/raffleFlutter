@@ -7,6 +7,7 @@ import 'package:stream_transform/stream_transform.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/domain/repositories/raffle_repository.dart';
+import 'package:raffle/core/l10n/app_error.dart';
 
 import 'raffle_event.dart';
 import 'raffle_state.dart';
@@ -145,7 +146,7 @@ class RaffleBloc extends Bloc<RaffleEvent, RaffleState> {
         .where((summary) => summary.raffle.id == event.raffleId)
         .toList();
     if (match.isEmpty) {
-      emit(const RaffleError(message: 'La rifa ya no existe.'));
+      emit(const RaffleError(message: AppError.raffleNotFound));
       return;
     }
 

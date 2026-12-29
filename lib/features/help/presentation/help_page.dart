@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../promo/castevo_product_card.dart';
@@ -33,16 +34,18 @@ class HelpPage extends StatelessWidget {
   final UrlOpener? openUrl;
 
   Future<void> _openSupport(BuildContext context) async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     var opened = false;
     try {
-      opened = await (openUrl ?? openInBrowser)(PromoLinks.supportWhatsApp);
+      opened = await (openUrl ??
+          openInBrowser)(PromoLinks.supportWhatsApp(l10n.helpSupportGreeting));
     } catch (_) {
       opened = false;
     }
     if (!opened) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir WhatsApp')),
+        SnackBar(content: Text(l10n.couldNotOpen('WhatsApp'))),
       );
     }
   }
@@ -50,7 +53,7 @@ class HelpPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ayuda')),
+      appBar: AppBar(title: Text(context.l10n.help)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         children: [
@@ -65,7 +68,7 @@ class HelpPage extends StatelessWidget {
           const SizedBox(height: 24),
           _SupportTile(onTap: () => _openSupport(context)),
           const SizedBox(height: 32),
-          const _SectionHeader('Otros productos de BEMYTECH'),
+          _SectionHeader(context.l10n.helpOtherProducts),
           const SizedBox(height: 12),
           CastevoProductCard(openUrl: openUrl),
           const SizedBox(height: 32),
@@ -73,11 +76,11 @@ class HelpPage extends StatelessWidget {
             margin: EdgeInsets.zero,
             child: ListTile(
               leading: const Icon(Icons.info_outline, color: AppColors.primary),
-              title: const Text(
-                'Acerca de Raffle',
+              title: Text(
+                context.l10n.helpAboutRaffle,
                 style: TextStyle(color: AppColors.text),
               ),
-              subtitle: const Text('Privacidad, términos y raffle.bemytech.io'),
+              subtitle: Text(context.l10n.helpAboutRaffleHint),
               trailing: const Icon(Icons.chevron_right),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -105,7 +108,7 @@ class _SupportTile extends StatelessWidget {
     // pregunta y el subtítulo por separado.
     return Semantics(
       button: true,
-      label: 'Escribir a soporte por WhatsApp',
+      label: context.l10n.helpSupportSemantics,
       excludeSemantics: true,
       onTap: onTap,
       child: Card(
@@ -113,14 +116,14 @@ class _SupportTile extends StatelessWidget {
         child: ListTile(
           onTap: onTap,
           leading: const Icon(Icons.chat_outlined, color: AppColors.primary),
-          title: const Text(
-            '¿Necesitas ayuda?',
+          title: Text(
+            context.l10n.helpSupportTitle,
             style: TextStyle(
               color: AppColors.text,
               fontWeight: FontWeight.bold,
             ),
           ),
-          subtitle: const Text('Escríbenos por WhatsApp'),
+          subtitle: Text(context.l10n.helpSupportHint),
           trailing: const Icon(Icons.open_in_new, size: 18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

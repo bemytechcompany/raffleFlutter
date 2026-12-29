@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
+import 'package:raffle/core/l10n/app_error.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/raffle_summary.dart';
@@ -20,8 +21,6 @@ class TrashPage extends StatefulWidget {
 }
 
 class _TrashPageState extends State<TrashPage> {
-  final DateFormat _dateFormat = DateFormat('dd/MM/yyyy HH:mm');
-
   @override
   void initState() {
     super.initState();
@@ -47,7 +46,7 @@ class _TrashPageState extends State<TrashPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -70,7 +69,7 @@ class _TrashPageState extends State<TrashPage> {
         if (state is TrashError) {
           return Center(
             child: Text(
-              state.message,
+              describeError(context.l10n, state.message),
               style: const TextStyle(color: AppColors.error),
             ),
           );
@@ -101,15 +100,13 @@ class _TrashPageState extends State<TrashPage> {
   }
 
   Widget _buildEmptyTrashBar(int count) {
-    final noun = count == 1 ? 'rifa' : 'rifas';
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              '$count $noun en la papelera',
+              context.l10n.trashCount(count),
               style: const TextStyle(color: AppColors.textSecondary),
             ),
           ),
@@ -117,18 +114,17 @@ class _TrashPageState extends State<TrashPage> {
             onPressed: () async {
               final trashBloc = context.read<TrashBloc>();
               final confirmed = await _confirm(
-                title: 'Vaciar papelera',
-                message: 'Se eliminarán definitivamente $count $noun y todos '
-                    'sus boletos. Esta acción no se puede deshacer.',
-                confirmLabel: 'Vaciar',
+                title: context.l10n.trashEmptyTitle,
+                message: context.l10n.trashEmptyConfirm(count),
+                confirmLabel: context.l10n.trashEmptyAction,
               );
               if (!confirmed) return;
 
               trashBloc.add(EmptyTrash());
             },
             icon: const Icon(Icons.delete_forever, color: AppColors.error),
-            label: const Text(
-              'Vaciar',
+            label: Text(
+              context.l10n.trashEmptyAction,
               style: TextStyle(color: AppColors.error),
             ),
           ),
@@ -160,12 +156,13 @@ class _TrashPageState extends State<TrashPage> {
           children: [
             const SizedBox(height: 4),
             Text(
-              '${summary.soldCount} vendidos · ${summary.ticketCount} boletos',
+              context.l10n.trashSoldOf(summary.soldCount, summary.ticketCount),
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             if (deletedAt != null)
               Text(
-                'Eliminada el ${_dateFormat.format(deletedAt)}',
+                context.l10n.trashDeletedOn(
+                    context.l10n.formatDateTime(deletedAt)),
                 style: const TextStyle(
                   color: AppColors.textHint,
                   fontSize: 12,
@@ -179,7 +176,7 @@ class _TrashPageState extends State<TrashPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: 'Restaurar',
+                    tooltip: context.l10n.trashRestore,
                     icon: const Icon(Icons.restore, color: AppColors.success),
                     onPressed: () {
                       context
@@ -189,17 +186,16 @@ class _TrashPageState extends State<TrashPage> {
                     },
                   ),
                   IconButton(
-                    tooltip: 'Eliminar definitivamente',
+                    tooltip: context.l10n.trashDeleteForever,
                     icon: const Icon(Icons.delete_forever,
                         color: AppColors.error),
                     onPressed: () async {
                       final trashBloc = context.read<TrashBloc>();
                       final confirmed = await _confirm(
-                        title: 'Eliminar definitivamente',
-                        message: '"${raffle.name}" y sus '
-                            '${summary.ticketCount} boletos se borrarán para '
-                            'siempre. Esta acción no se puede deshacer.',
-                        confirmLabel: 'Eliminar',
+                        title: context.l10n.trashDeleteForever,
+                        message: context.l10n.trashDeleteConfirm(
+                            raffle.name, summary.ticketCount),
+                        confirmLabel: context.l10n.delete,
                       );
                       if (!confirmed) return;
 
@@ -218,19 +214,19 @@ class _EmptyTrash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.delete_outline, size: 64, color: AppColors.textHint),
           SizedBox(height: 16),
           Text(
-            'La papelera está vacía',
+            context.l10n.trashEmpty,
             style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
           ),
           SizedBox(height: 8),
           Text(
-            'Las rifas que elimines aparecerán aquí\ny podrás restaurarlas.',
+            context.l10n.trashEmptyHint,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textHint, fontSize: 13),
           ),

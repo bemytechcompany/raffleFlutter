@@ -14,6 +14,7 @@ import 'package:raffle/features/raffles/presentation/bloc/trash/trash_bloc.dart'
 import 'package:raffle/features/raffles/presentation/pages/raffle_details_page.dart';
 import 'package:raffle/features/raffles/presentation/pages/settings_page.dart';
 import 'package:raffle/features/tutorials/data/youtube_playlist_feed.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../domain/app_alert.dart';
 import 'alerts_cubit.dart';
@@ -134,13 +135,14 @@ class AlertNavigator {
     if (context == null || navigator == null) return;
     final useCases = context.read<ParticipantUseCases>();
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final l10n = context.l10n;
 
     // Se lee de la base y no del listado: con la app recién abierta desde la
     // notificación, el listado puede no haber cargado todavía.
     final giveaway = await _loadGiveaway(giveawayId);
     if (giveaway == null) {
       messenger?.showSnackBar(
-        const SnackBar(content: Text('Ese sorteo ya no existe.')),
+        SnackBar(content: Text(l10n.giveawayNotFound)),
       );
       return;
     }

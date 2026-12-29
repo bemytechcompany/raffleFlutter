@@ -1,5 +1,6 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/app_error.dart';
 
 import '../../../domain/buyer_identity.dart';
 import '../../../domain/entities/ticket.dart';
@@ -40,7 +41,7 @@ class RaffleDetailsBloc extends Bloc<RaffleDetailsEvent, RaffleDetailsState> {
     try {
       final details = await repository.getRaffleDetails(event.raffleId);
       if (details == null) {
-        emit(const RaffleDetailsError('La rifa ya no existe.'));
+        emit(const RaffleDetailsError(AppError.raffleNotFound));
         return;
       }
 
@@ -195,7 +196,7 @@ class RaffleDetailsBloc extends Bloc<RaffleDetailsEvent, RaffleDetailsState> {
     // igual, sin pista de que el sorteo no había ocurrido.
     if (current is! RaffleDetailsLoaded || raffleId == null) {
       emit(const RaffleDetailsError(
-        'No hay ninguna rifa cargada en esta pantalla.',
+        AppError.raffleNotLoaded,
       ));
       return;
     }
@@ -205,7 +206,7 @@ class RaffleDetailsBloc extends Bloc<RaffleDetailsEvent, RaffleDetailsState> {
 
       final details = await repository.getRaffleDetails(raffleId);
       if (details == null) {
-        emit(const RaffleDetailsError('La rifa ya no existe.'));
+        emit(const RaffleDetailsError(AppError.raffleNotFound));
         return;
       }
 

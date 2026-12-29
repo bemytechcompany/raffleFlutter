@@ -4,6 +4,8 @@ import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/widgets/ticket_info_modal.dart';
 
+import '../helpers/l10n.dart';
+
 Raffle buildRaffle() {
   final date = DateTime(2026, 12, 31);
   return Raffle(
@@ -30,6 +32,9 @@ void main() {
 
     Ticket? edited;
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: TicketInfoModal(
           ticket: Ticket(

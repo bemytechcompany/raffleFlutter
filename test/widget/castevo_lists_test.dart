@@ -24,6 +24,7 @@ import 'package:raffle/features/raffles/presentation/bloc/trash/trash_bloc.dart'
 import 'package:raffle/features/raffles/presentation/pages/raffle_list_page.dart';
 import 'package:raffle/layout/main_layout.dart';
 
+import '../helpers/l10n.dart';
 import '../alerts/alert_fakes.dart';
 import 'castevo_banner_test.dart' show giveawaysUrl, rafflesUrl;
 
@@ -152,7 +153,12 @@ Future<void> pumpApp(
           ),
           BlocProvider.value(value: alerts),
         ],
-        child: MaterialApp(navigatorKey: navigatorKey, home: home),
+        child: MaterialApp(
+            locale: const Locale('es'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            navigatorKey: navigatorKey,
+            home: home),
       ),
     ),
   );

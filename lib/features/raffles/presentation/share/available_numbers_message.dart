@@ -1,7 +1,7 @@
-import 'package:intl/intl.dart';
 import 'package:raffle/core/money/money.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Mensaje de texto con los números libres de una rifa, listo para WhatsApp.
 ///
@@ -9,6 +9,7 @@ import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 /// mensaje sí se lee entero, y tampoco lleva emojis porque TalkBack los
 /// pronuncia uno por uno.
 String buildAvailableNumbersMessage(
+  AppLocalizations l10n,
   Raffle raffle,
   List<Ticket> tickets, {
   String note = '',
@@ -21,29 +22,28 @@ String buildAvailableNumbersMessage(
   final lottery = raffle.lotteryNumber.trim();
 
   final lines = <String>[
-    'Rifa: ${raffle.name}',
-    if (raffle.hasPrize) 'Premio: ${raffle.prize!.trim()}',
+    l10n.messageRaffle(raffle.name),
+    if (raffle.hasPrize) l10n.prizeIs(raffle.prize!.trim()),
     if (raffle.gameType == 'lottery' && lottery.isNotEmpty)
-      'Juega con: $lottery',
-    'Fecha del sorteo: ${DateFormat('dd/MM/yyyy').format(raffle.date)}',
-    'Valor por número: ${Money.format(raffle.priceMinor)}',
+      l10n.messagePlaysWith(lottery),
+    l10n.drawDateIs(l10n.formatDate(raffle.date)),
+    l10n.messagePricePerNumber(Money.format(raffle.priceMinor)),
     '',
     if (available.isEmpty)
-      'Ya no quedan números disponibles.'
+      l10n.messageNoneAvailable
     else if (available.length == tickets.length)
       // Todos libres: el rango dice más que "100 de 100", y en las de lotería
       // arranca en 00, como sale el número en la lotería.
-      'Todos los números están disponibles: del '
-          '${raffle.formatTicketNumber(available.first)} al '
-          '${raffle.formatTicketNumber(available.last)}.'
+      l10n.messageAllAvailable(
+        raffle.formatTicketNumber(available.first),
+        raffle.formatTicketNumber(available.last),
+      )
     else ...[
       // Solo los que quedan: "(93 de 100)" se leía como si 100 siguieran
       // libres.
-      available.length == 1
-          ? 'Queda 1 número disponible:'
-          : 'Quedan ${available.length} números disponibles:',
+      l10n.messageAvailableCount(available.length),
       compressNumberRanges(available, raffle.formatTicketNumber,
-          separator: ' al '),
+          separator: ' ${l10n.rangeThrough} '),
     ],
     if (note.trim().isNotEmpty) ...['', note.trim()],
   ];
@@ -56,11 +56,12 @@ String buildAvailableNumbersMessage(
 /// y "05 a 09" se escucha mejor que cinco números seguidos.
 ///
 /// En pantalla, donde el espacio es poco, la selección usa `40–41`:
-/// [separator] cambia el " a " y [minRun] el largo mínimo del tramo.
+/// [separator] es lo que une los extremos del tramo (« a », « to ») y [minRun]
+/// su largo mínimo.
 String compressNumberRanges(
   List<int> sortedNumbers,
   String Function(int) format, {
-  String separator = ' a ',
+  required String separator,
   int minRun = 3,
 }) {
   final parts = <String>[];
