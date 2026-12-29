@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/app_error.dart';
 import '../../domain/entities/participant.dart';
 import '../../domain/use_cases/participant_usecases.dart';
 
@@ -111,8 +112,7 @@ class ParticipantBloc extends Bloc<ParticipantEvent, ParticipantState> {
       final winner = await useCases.drawWinner(event.giveawayId);
 
       if (winner == null) {
-        emit(const ParticipantError(
-            'No hay participantes disponibles para sortear.'));
+        emit(const ParticipantError(AppError.noParticipantsToDraw));
         return;
       }
 

@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:raffle/features/raffles/presentation/widgets/poster_templates.dart';
 
+import '../helpers/l10n.dart';
+
 void main() {
   setUpAll(() {
     // Sin red en los tests: solo interesa que el nombre de la familia exista,
@@ -24,6 +26,9 @@ void main() {
     // la carga falla y pendingFonts relanza el error.
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: SingleChildScrollView(
           child: Column(
             children: [
@@ -92,6 +97,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Column(
           children: [
             for (final pattern in PosterPattern.values)

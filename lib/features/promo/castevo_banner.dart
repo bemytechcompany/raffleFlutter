@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import 'castevo_brand.dart';
 import 'promo_links.dart';
@@ -50,12 +51,8 @@ class CastevoBanner extends StatelessWidget {
 
   final EdgeInsetsGeometry margin;
 
-  /// Lo primero que lee TalkBack. Empieza por «Publicidad» para que quien no
-  /// ve la pantalla sepa que esto no es una de sus rifas.
-  static const String semanticsLabel = 'Publicidad de BEMYTECH. Castevo: '
-      'gestiona todo tu negocio con castevo.com';
-
   Future<void> _open(BuildContext context) async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
     var opened = false;
     try {
@@ -65,7 +62,7 @@ class CastevoBanner extends StatelessWidget {
     }
     if (!opened) {
       messenger?.showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir castevo.com')),
+        SnackBar(content: Text(l10n.couldNotOpen('castevo.com'))),
       );
     }
   }
@@ -142,7 +139,9 @@ class _BannerCard extends StatelessWidget {
                         Semantics(
                           container: true,
                           sortKey: const OrdinalSortKey(0),
-                          label: CastevoBanner.semanticsLabel,
+                          // Empieza por «Publicidad» para que quien no ve la pantalla
+                          // sepa que esto no es una de sus rifas.
+                          label: context.l10n.promoSemantics,
                           child: const ExcludeSemantics(child: _Texts()),
                         ),
                         Semantics(
@@ -169,7 +168,7 @@ class _BannerCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            child: const Text('Conocer'),
+                            child: Text(context.l10n.promoLearnMore),
                           ),
                         ),
                       ],
@@ -185,7 +184,7 @@ class _BannerCard extends StatelessWidget {
                 container: true,
                 sortKey: const OrdinalSortKey(2),
                 child: IconButton(
-                  tooltip: 'Cerrar publicidad',
+                  tooltip: context.l10n.promoClose,
                   onPressed: onClose,
                   icon: const Icon(Icons.close, color: Colors.white, size: 20),
                   // 48 × 48: cerrar tiene que ser tan fácil como abrir.
@@ -214,7 +213,7 @@ class _Texts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Gestiona todo tu negocio',
+          context.l10n.promoTitle,
           style: CastevoBrand.font(
             const TextStyle(
               color: Colors.white,
@@ -225,7 +224,7 @@ class _Texts extends StatelessWidget {
           ),
         ),
         Text(
-          'con castevo.com',
+          context.l10n.promoSubtitle,
           style: CastevoBrand.font(
             const TextStyle(
               color: CastevoBrand.lilac,
@@ -236,7 +235,7 @@ class _Texts extends StatelessWidget {
         ),
         const SizedBox(height: 1),
         Text(
-          'Un producto de BEMYTECH',
+          context.l10n.promoBy,
           style: CastevoBrand.font(
             const TextStyle(
               color: CastevoBrand.byline,

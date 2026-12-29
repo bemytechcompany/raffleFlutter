@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
@@ -88,7 +89,7 @@ class _GiveawayEditPageState extends State<GiveawayEditPage> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('Editar Sorteo'),
+        title: Text(context.l10n.giveawayEdit),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -101,16 +102,16 @@ class _GiveawayEditPageState extends State<GiveawayEditPage> {
             children: [
               TextFormField(
                 controller: _nameCtrl,
-                decoration: _decoration('Nombre', Icons.card_giftcard),
+                decoration: _decoration(context.l10n.name, Icons.card_giftcard),
                 textInputAction: TextInputAction.next,
                 validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'El nombre es obligatorio'
+                    ? context.l10n.giveawayNameRequired
                     : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _descriptionCtrl,
-                decoration: _decoration('Descripción', Icons.notes),
+                decoration: _decoration(context.l10n.description, Icons.notes),
                 maxLines: 3,
               ),
               const SizedBox(height: 16),
@@ -120,11 +121,9 @@ class _GiveawayEditPageState extends State<GiveawayEditPage> {
                   side: BorderSide(color: Colors.grey.shade800),
                 ),
                 leading: const Icon(Icons.event, color: AppColors.primary),
-                title: const Text('Fecha del sorteo'),
+                title: Text(context.l10n.giveawayDate),
                 subtitle: Text(
-                  '${_drawDate.day.toString().padLeft(2, '0')}/'
-                  '${_drawDate.month.toString().padLeft(2, '0')}/'
-                  '${_drawDate.year}',
+                  context.l10n.formatDate(_drawDate),
                 ),
                 trailing: const Icon(Icons.edit_calendar),
                 onTap: _pickDate,
@@ -133,7 +132,7 @@ class _GiveawayEditPageState extends State<GiveawayEditPage> {
               ElevatedButton.icon(
                 onPressed: _save,
                 icon: const Icon(Icons.save),
-                label: const Text('Guardar Cambios'),
+                label: Text(context.l10n.saveChanges),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.buttonGreenBackground,
                   foregroundColor: AppColors.buttonGreenForeground,

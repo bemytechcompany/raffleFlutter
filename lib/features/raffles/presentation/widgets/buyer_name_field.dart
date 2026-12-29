@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/buyer_identity.dart';
 
@@ -13,7 +14,9 @@ class BuyerNameField extends StatelessWidget {
   final FocusNode focusNode;
   final List<BuyerGroup> knownBuyers;
   final ValueChanged<BuyerGroup> onSelected;
-  final InputDecoration decoration;
+
+  /// Sin decoración, lleva solo la etiqueta «Nombre del comprador».
+  final InputDecoration? decoration;
   final TextStyle? style;
 
   /// Clave del `TextField` de dentro, para quien necesite reconstruirlo.
@@ -25,7 +28,7 @@ class BuyerNameField extends StatelessWidget {
     required this.focusNode,
     required this.knownBuyers,
     required this.onSelected,
-    this.decoration = const InputDecoration(labelText: 'Nombre del comprador'),
+    this.decoration,
     this.style,
     this.fieldKey,
   });
@@ -44,7 +47,8 @@ class BuyerNameField extends StatelessWidget {
           controller: fieldController,
           focusNode: fieldFocus,
           style: style,
-          decoration: decoration,
+          decoration:
+              decoration ?? InputDecoration(labelText: context.l10n.buyerName),
           textCapitalization: TextCapitalization.words,
           onSubmitted: (_) => onSubmitted(),
         );
@@ -70,7 +74,7 @@ class BuyerNameField extends StatelessWidget {
                         style: const TextStyle(color: AppColors.text),
                       ),
                       subtitle: Text(
-                        _subtitle(buyer),
+                        _subtitle(context.l10n, buyer),
                         style: const TextStyle(color: AppColors.textSecondary),
                       ),
                       onTap: () => select(buyer),
@@ -84,9 +88,8 @@ class BuyerNameField extends StatelessWidget {
     );
   }
 
-  String _subtitle(BuyerGroup buyer) {
-    final count = buyer.tickets.length;
-    final numbers = count == 1 ? '1 número' : '$count números';
+  String _subtitle(AppLocalizations l10n, BuyerGroup buyer) {
+    final numbers = l10n.numberCount(buyer.tickets.length);
     // Coma y no «·»: TalkBack pronuncia el punto medio.
     return buyer.contact.isEmpty ? numbers : '${buyer.contact}, $numbers';
   }

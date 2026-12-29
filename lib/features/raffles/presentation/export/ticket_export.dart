@@ -2,22 +2,22 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
-import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:raffle/core/money/money.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Nombre del estado de un boleto tal como se muestra y se exporta.
-String ticketStatusLabel(String status) {
+String ticketStatusLabel(AppLocalizations l10n, String status) {
   switch (status) {
     case 'sold':
-      return 'Vendido';
+      return l10n.statusSold;
     case 'reserved':
-      return 'Reservado';
+      return l10n.statusReserved;
     case 'available':
-      return 'Disponible';
+      return l10n.statusAvailable;
     default:
       return status;
   }
@@ -37,28 +37,29 @@ class TicketExportTable {
   /// Con [onlyAvailable] ningún boleto tiene comprador: nombre y contacto
   /// saldrían vacíos en todas las filas, así que solo van número y estado.
   factory TicketExportTable.fromTickets(
+    AppLocalizations l10n,
     Raffle raffle,
     List<Ticket> tickets, {
     required bool onlyAvailable,
   }) {
     if (onlyAvailable) {
       return TicketExportTable(
-        headers: const ['Número', 'Estado'],
+        headers: [l10n.number, l10n.status],
         rows: [
           for (final t in tickets)
-            [raffle.formatTicketNumber(t.number), ticketStatusLabel(t.status)],
+            [raffle.formatTicketNumber(t.number), ticketStatusLabel(l10n, t.status)],
         ],
       );
     }
     return TicketExportTable(
-      headers: const ['Número', 'Nombre', 'Contacto', 'Estado'],
+      headers: [l10n.number, l10n.name, l10n.contact, l10n.status],
       rows: [
         for (final t in tickets)
           [
             raffle.formatTicketNumber(t.number),
             t.buyerName ?? '',
             t.buyerContact ?? '',
-            ticketStatusLabel(t.status),
+            ticketStatusLabel(l10n, t.status),
           ],
       ],
     );
@@ -111,14 +112,13 @@ Uint8List buildTicketsExcel(TicketExportTable table,
     }
   }
 
-  const widths = {
-    'Número': 15.0,
-    'Nombre': 30.0,
-    'Contacto': 30.0,
-    'Estado': 20.0
-  };
+  // Por posición y no por título, que cambia con el idioma: número y estado, o
+  // número, nombre, contacto y estado.
+  final widths = table.headers.length == 2
+      ? const [15.0, 20.0]
+      : const [15.0, 30.0, 30.0, 20.0];
   for (var c = 0; c < table.headers.length; c++) {
-    sheet.setColumnWidth(c, widths[table.headers[c]] ?? 20);
+    sheet.setColumnWidth(c, widths[c]);
   }
 
   if (sheetName != 'Sheet1' && excel.sheets.containsKey('Sheet1')) {
@@ -133,15 +133,16 @@ const int _availablePerRow = 10;
 /// PDF de la lista. Usa varias páginas: con una sola, a partir de unas quince
 /// filas la tabla no cabía en la hoja.
 Future<Uint8List> buildTicketsPdf({
+  required AppLocalizations l10n,
   required Raffle raffle,
   required List<Ticket> tickets,
   required bool onlyAvailable,
   required DateTime now,
 }) {
-  final table = TicketExportTable.fromTickets(raffle, tickets,
+  final table = TicketExportTable.fromTickets(l10n, raffle, tickets,
       onlyAvailable: onlyAvailable);
-  final title = onlyAvailable ? 'Números disponibles' : 'Lista de Compradores';
-  final date = DateFormat('dd/MM/yyyy HH:mm').format(now);
+  final title = onlyAvailable ? l10n.availableNumbers : l10n.buyersListTitle;
+  final date = l10n.formatDateTime(now);
   final soldTickets = tickets.where((t) => t.status == 'sold');
   final sold = soldTickets.length;
   final reserved = tickets.where((t) => t.status == 'reserved').length;
@@ -170,7 +171,7 @@ Future<Uint8List> buildTicketsPdf({
                 pw.Text(raffle.name, style: const pw.TextStyle(fontSize: 16)),
                 if (raffle.hasPrize) ...[
                   pw.SizedBox(height: 3),
-                  pw.Text('Premio: ${raffle.prize!.trim()}',
+                  pw.Text(l10n.prizeIs(raffle.prize!.trim()),
                       style: const pw.TextStyle(fontSize: 12)),
                 ],
               ],
@@ -178,13 +179,13 @@ Future<Uint8List> buildTicketsPdf({
             pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.end,
               children: [
-                pw.Text('Fecha: $date',
+                pw.Text(l10n.dateIs(date),
                     style: const pw.TextStyle(fontSize: 12)),
                 pw.SizedBox(height: 5),
                 pw.Text(
                   onlyAvailable
-                      ? 'Disponibles: ${tickets.length}'
-                      : 'Total boletas: ${tickets.length}',
+                      ? l10n.exportAvailableCount(tickets.length)
+                      : l10n.exportTicketCount(tickets.length),
                   style: const pw.TextStyle(fontSize: 12),
                 ),
               ],
@@ -227,7 +228,7 @@ Future<Uint8List> buildTicketsPdf({
           ),
         pw.SizedBox(height: 20),
         if (onlyAvailable)
-          pw.Text('Total disponibles: ${tickets.length}',
+          pw.Text(l10n.exportTotalAvailable(tickets.length),
               style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold))
         else
           pw.Row(
@@ -237,18 +238,18 @@ Future<Uint8List> buildTicketsPdf({
               pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text('Resumen:',
+                  pw.Text(l10n.exportSummary,
                       style: pw.TextStyle(
                           fontSize: 14, fontWeight: pw.FontWeight.bold)),
                   pw.SizedBox(height: 5),
-                  pw.Text('Vendidas: $sold',
+                  pw.Text(l10n.exportSoldCount(sold),
                       style: const pw.TextStyle(fontSize: 12)),
-                  pw.Text('Reservadas: $reserved',
+                  pw.Text(l10n.exportReservedCount(reserved),
                       style: const pw.TextStyle(fontSize: 12)),
                 ],
               ),
               pw.Text(
-                'Valor total: ${Money.format(soldMinor)}',
+                l10n.exportTotalValue(Money.format(soldMinor)),
                 style:
                     pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
               ),

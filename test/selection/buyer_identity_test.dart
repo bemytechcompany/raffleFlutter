@@ -4,6 +4,8 @@ import 'package:raffle/features/raffles/domain/buyer_identity.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket.dart';
 import 'package:raffle/features/raffles/presentation/selection/ticket_selection.dart';
 
+import '../helpers/l10n.dart';
+
 String twoDigits(int n) => n.toString().padLeft(2, '0');
 
 Ticket ticket(
@@ -156,7 +158,7 @@ void main() {
       final conflicts =
           ticketsOwnedByOthers(selected, name: 'Pedro', contact: '3001234567');
       expect(
-        describeConflicts(conflicts, twoDigits),
+        describeConflicts(l10nEs, conflicts, twoDigits),
         '12 es de Ana\n47–48 son de Luis',
       );
     });
@@ -182,9 +184,9 @@ void main() {
     });
 
     test('el título cuenta los seleccionados', () {
-      expect(selectionTitle(0), 'Selecciona números');
-      expect(selectionTitle(1), '1 seleccionado');
-      expect(selectionTitle(3), '3 seleccionados');
+      expect(l10nEs.selectionTitle(0), 'Selecciona números');
+      expect(l10nEs.selectionTitle(1), '1 seleccionado');
+      expect(l10nEs.selectionTitle(3), '3 seleccionados');
     });
   });
 }

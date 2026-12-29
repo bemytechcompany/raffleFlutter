@@ -13,6 +13,7 @@ import 'package:raffle/features/raffles/presentation/widgets/buyers_summary.dart
 import 'package:raffle/features/raffles/presentation/widgets/financial_summary.dart';
 import 'package:raffle/features/raffles/presentation/widgets/ticket_grid.dart';
 
+import '../helpers/l10n.dart';
 import 'ticket_grid_draw_test.dart' show InMemoryRaffleRepository;
 
 /// Lo que TalkBack anuncia en las pantallas de una rifa.
@@ -57,6 +58,9 @@ Future<List<Ticket>> pumpGrid(WidgetTester tester, Raffle raffle) async {
 
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider.value(
         value: bloc,
         child: Scaffold(
@@ -149,6 +153,9 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: FinancialSummary(
             raffle: buildRaffle(),
@@ -173,6 +180,9 @@ void main() {
     var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: BuyersSummary(
             buyers: const BuyerCounts(total: 2, sold: 1, reserved: 1),

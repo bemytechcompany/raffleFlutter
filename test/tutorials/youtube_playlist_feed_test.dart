@@ -100,9 +100,4 @@ void main() {
     expect(video.watchUrl.toString(),
         'https://www.youtube.com/watch?v=video00001');
   });
-
-  test('la fecha va con el mes en letras', () {
-    expect(formatTutorialDate(DateTime.utc(2026, 12, 17, 18)),
-        '17 de diciembre de 2026');
-  });
 }

@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import 'package:intl/intl.dart';
 import 'package:gal/gal.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../../../core/share/share_origin.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -50,6 +51,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
     if (isProcessing) return; // Prevenir múltiples ejecuciones
     // Antes del primer await: en iPad la hoja de compartir lo necesita.
     final shareOrigin = shareOriginOf(context);
+    final l10n = context.l10n;
     setState(() => isProcessing = true);
 
     try {
@@ -59,14 +61,14 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
 
       final renderObject = repaintKey.currentContext?.findRenderObject();
       if (renderObject is! RenderRepaintBoundary) {
-        _showMessage('No se pudo capturar el ticket. Inténtalo de nuevo.');
+        _showMessage((l10n) => l10n.ticketCaptureError);
         return;
       }
       final image = await renderObject.toImage(pixelRatio: 3.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (byteData == null) {
-        _showMessage('No se pudo generar la imagen del ticket.');
+        _showMessage((l10n) => l10n.ticketImageError);
         return;
       }
       final pngBytes = byteData.buffer.asUint8List();
@@ -86,14 +88,14 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
             await Future.any([
               SharePlus.instance.share(ShareParams(
                   files: [XFile(file.path)],
-                  text: '¡Gracias por participar!',
+                  text: l10n.ticketThanks,
                   sharePositionOrigin: shareOrigin)),
               Future.delayed(const Duration(seconds: 10)), // Timeout de 10 segundos
             ]);
           } else {
             await SharePlus.instance.share(ShareParams(
                   files: [XFile(file.path)],
-                  text: '¡Gracias por participar!',
+                  text: l10n.ticketThanks,
                   sharePositionOrigin: shareOrigin));
           }
           
@@ -117,16 +119,17 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
             pngBytes,
             album: 'RaffleTickets',
             name: _isMultiple
-                ? 'boleta_${widget.tickets.length}_numeros_$stamp'
-                : 'boleta_${widget.tickets.first.number}_$stamp',
+                ? '${l10n.ticketFileName}_${widget.tickets.length}_'
+                    '${l10n.ticketFileNumbers}_$stamp'
+                : '${l10n.ticketFileName}_${widget.tickets.first.number}_$stamp',
           );
-          _showMessage('Imagen guardada en la galería');
+          _showMessage((l10n) => l10n.imageSavedToGallery);
         } else {
-          _showMessage('Permiso de galería denegado');
+          _showMessage((l10n) => l10n.galleryPermissionDenied);
         }
       }
     } catch (e) {
-      _showMessage('Error al exportar: $e');
+      _showMessage((l10n) => l10n.errorExporting('$e'));
     } finally {
       // Resetear el estado siempre, sin importar la plataforma ni la rama
       if (mounted) {
@@ -135,10 +138,12 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
     }
   }
 
-  void _showMessage(String message) {
+  /// Recibe una función y no el texto porque casi siempre se llama después de
+  /// un `await`: el idioma se lee aquí, ya comprobado que sigue montado.
+  void _showMessage(String Function(AppLocalizations l10n) message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(content: Text(message(context.l10n))),
     );
   }
 
@@ -149,11 +154,12 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
     final shareOrigin = shareOriginOf(context);
     try {
       await SharePlus.instance.share(ShareParams(
-        text: buildBuyerTicketsMessage(widget.raffle, widget.tickets),
+        text: buildBuyerTicketsMessage(
+            context.l10n, widget.raffle, widget.tickets),
         sharePositionOrigin: shareOrigin,
       ));
     } catch (e) {
-      _showMessage('No se pudo compartir el texto: $e');
+      _showMessage((l10n) => l10n.ticketShareTextError('$e'));
     }
   }
 
@@ -161,14 +167,13 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
   Widget build(BuildContext context) {
     final ticket = widget.tickets.first;
     final raffle = widget.raffle;
-    final dateFormat = DateFormat('dd/MM/yyyy');
 
     return Column(
       children: [
         RepaintBoundary(
           key: repaintKey,
           child: _isMultiple
-              ? _buildBuyerCard(dateFormat)
+              ? _buildBuyerCard()
               : Container(
             padding: const EdgeInsets.all(24),
             margin: const EdgeInsets.symmetric(horizontal: 8),
@@ -180,9 +185,9 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Center(
+                Center(
                   child: Text(
-                    'TICKET DE RIFA',
+                    context.l10n.ticketHeader,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -211,7 +216,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                           const SizedBox(height: 2),
                           Text(
                             raffle.gameType == 'lottery'
-                                ? 'Lotería: ${raffle.lotteryNumber}'
+                                ? context.l10n.lotteryIs(raffle.lotteryNumber)
                                 : raffle.name,
                             style: const TextStyle(color: Colors.white54),
                           ),
@@ -244,12 +249,12 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Fecha del sorteo: ${dateFormat.format(raffle.date)}',
+                            context.l10n.drawDateIs(context.l10n.formatDate(raffle.date)),
                             style: const TextStyle(color: Colors.white54),
                           ),
                           Text(
                             // El de su venta, no el actual de la rifa.
-                            'Precio: ${Money.format(raffle.priceOf(ticket))}',
+                            context.l10n.priceIs(Money.format(raffle.priceOf(ticket))),
                             style: const TextStyle(color: Colors.white54),
                           ),
                         ],
@@ -261,23 +266,28 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'INFORMACIÓN DEL COMPRADOR',
+                          Text(
+                            context.l10n.ticketBuyerInfo,
                             style: TextStyle(
                               color: Colors.white70,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text('Nombre: ${ticket.buyerName ?? '—'}',
+                          Text(context.l10n.ticketNameIs(ticket.buyerName ?? '—'),
                               style: const TextStyle(color: Colors.white)),
-                          Text('Contacto: ${ticket.buyerContact ?? '—'}',
+                          Text(context.l10n.ticketContactIs(ticket.buyerContact ?? '—'),
                               style: const TextStyle(color: Colors.white)),
                           const SizedBox(height: 16),
                           Center(
                             child: QrImageView(
                               data:
-                                  'Ticket #${ticket.number}\nEstado: ${ticket.status}\nNombre: ${ticket.buyerName}\nContacto: ${ticket.buyerContact}',
+                                  context.l10n.ticketQr(
+                                ticket.number,
+                                _translateStatus(ticket.status),
+                                ticket.buyerName ?? '—',
+                                ticket.buyerContact ?? '—',
+                              ),
                               version: QrVersions.auto,
                               size: 100,
                               backgroundColor: Colors.white,
@@ -289,9 +299,9 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Center(
+                Center(
                   child: Text(
-                    '¡GRACIAS POR PARTICIPAR!',
+                    context.l10n.ticketThanksUpper,
                     style: TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
@@ -323,7 +333,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
                 child: ElevatedButton.icon(
                   onPressed: () => _exportTicket(share: false),
                   icon: const Icon(Icons.download),
-                  label: const Text('Descargar'),
+                  label: Text(context.l10n.download),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.buttonGreenBackground,
                     foregroundColor: AppColors.buttonGreenForeground,
@@ -345,7 +355,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
             child: OutlinedButton.icon(
               onPressed: _shareAsText,
               icon: const Icon(Icons.notes),
-              label: const Text('Enviar como texto'),
+              label: Text(context.l10n.ticketSendAsText),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.text,
                 side: const BorderSide(color: AppColors.textSecondary),
@@ -362,7 +372,7 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
   /// Sin QR: el de un número promete poco y en Play ya hubo un rechazo por
   /// anunciar «verificación rápida con QR»; con varios números, además, el
   /// código crecería hasta no leerse en una captura de chat.
-  Widget _buildBuyerCard(DateFormat dateFormat) {
+  Widget _buildBuyerCard() {
     final raffle = widget.raffle;
     final tickets = [...widget.tickets]
       ..sort((a, b) => a.number.compareTo(b.number));
@@ -396,9 +406,9 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(
+          Center(
             child: Text(
-              'TICKET DE RIFA',
+              context.l10n.ticketHeader,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 20,
@@ -421,13 +431,13 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
           const SizedBox(height: 2),
           Text(
             raffle.gameType == 'lottery'
-                ? 'Lotería: ${raffle.lotteryNumber}'
+                ? context.l10n.lotteryIs(raffle.lotteryNumber)
                 : raffle.name,
             style: const TextStyle(color: Colors.white54),
           ),
           const SizedBox(height: 12),
           Text(
-            '${totals.count} números',
+            context.l10n.numberCount(totals.count),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
@@ -441,30 +451,30 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
           ),
           const SizedBox(height: 10),
           // Leyenda: el estado va con una marca además del color.
-          const Wrap(
+          Wrap(
             spacing: 16,
             children: [
               _LegendEntry(
                 icon: Icons.check_circle,
                 color: AppColors.statusSold,
-                label: 'Pagado',
+                label: context.l10n.ticketPaid,
               ),
               _LegendEntry(
                 icon: Icons.bookmark,
                 color: AppColors.statusReserved,
-                label: 'Reservado, pendiente de pago',
+                label: context.l10n.ticketReservedUnpaid,
               ),
             ],
           ),
           const Divider(color: Colors.white24, height: 24),
-          _totalRow('Total', Money.format(totals.totalMinor), bold: true),
+          _totalRow(context.l10n.total, Money.format(totals.totalMinor), bold: true),
           _totalRow(
-            'Pagado (${totals.paidCount})',
+            context.l10n.ticketPaidCount(totals.paidCount),
             Money.format(totals.paidMinor),
           ),
           if (totals.reservedCount > 0)
             _totalRow(
-              'Pendiente (${totals.reservedCount})',
+              context.l10n.ticketPendingCount(totals.reservedCount),
               Money.format(totals.pendingMinor),
             ),
           const SizedBox(height: 8),
@@ -472,17 +482,18 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
           // dar: los totales ya suman cada uno al suyo.
           if (totals.unitPriceMinor != null)
             Text(
-              'Precio por número: ${Money.format(totals.unitPriceMinor!)}',
+              context.l10n.ticketPricePerNumber(
+                  Money.format(totals.unitPriceMinor!)),
               style: const TextStyle(color: Colors.white54),
             ),
           Text(
-            'Fecha del sorteo: ${dateFormat.format(raffle.date)}',
+            context.l10n.drawDateIs(context.l10n.formatDate(raffle.date)),
             style: const TextStyle(color: Colors.white54),
           ),
           const SizedBox(height: 12),
-          const Center(
+          Center(
             child: Text(
-              '¡GRACIAS POR PARTICIPAR!',
+              context.l10n.ticketThanksUpper,
               style: TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
@@ -514,8 +525,8 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
             child: Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(
-                    text: 'Premio: ',
+                  TextSpan(
+                    text: context.l10n.prizeIs(''),
                     style: TextStyle(color: Colors.white70),
                   ),
                   TextSpan(
@@ -540,8 +551,8 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
   Widget _numberPill(NumberPill pill, double fontSize) {
     final foreground = pill.paid ? Colors.black : Colors.white;
     return Semantics(
-      label: '${pill.label.replaceAll('–', ' a ')}, '
-          '${pill.paid ? 'pagado' : 'reservado'}',
+      label: '${pill.label.replaceAll('–', ' ${context.l10n.rangeTo} ')}, '
+          '${pill.paid ? context.l10n.ticketPaidSemantics : context.l10n.ticketReservedSemantics}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -603,12 +614,12 @@ class _TicketExportWidgetState extends State<TicketExportWidget> {
   String _translateStatus(String status) {
     switch (status.toLowerCase()) {
       case 'available':
-        return 'Disponible';
+        return context.l10n.statusAvailable;
       case 'reserved':
-        return 'Reservado';
+        return context.l10n.statusReserved;
       case 'sold':
       default:
-        return 'Vendido';
+        return context.l10n.statusSold;
     }
   }
 }

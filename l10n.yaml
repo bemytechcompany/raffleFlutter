@@ -1,0 +1,11 @@
+# Traducciones de la app. Los textos viven en lib/l10n/app_<idioma>.arb y
+# `flutter pub get` (o `flutter gen-l10n`) genera las clases de Dart.
+arb-dir: lib/l10n
+output-dir: lib/l10n/generated
+# El español es el idioma en el que se escribe la app; los demás se traducen
+# a partir de él.
+template-arb-file: app_es.arb
+output-localization-file: app_localizations.dart
+# El primero es el que se usa si el teléfono está en un idioma que no tenemos.
+preferred-supported-locales: [es]
+nullable-getter: false

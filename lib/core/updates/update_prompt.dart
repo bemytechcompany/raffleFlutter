@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:in_app_update/in_app_update.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import 'app_update_service.dart';
 
@@ -59,15 +60,14 @@ Future<void> _showBlockingNotice(BuildContext context) => showDialog<void>(
       builder: (dialogContext) => PopScope(
         canPop: false,
         child: AlertDialog(
-          title: const Text('Actualización necesaria'),
-          content: const Text(
-            'Hay una versión nueva de la app. Actualiza para continuar y '
-            'tener los últimos cambios.',
+          title: Text(context.l10n.updateRequiredTitle),
+          content: Text(
+            context.l10n.updateRequiredBody,
           ),
           actions: [
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Actualizar'),
+              child: Text(context.l10n.updateAction),
             ),
           ],
         ),

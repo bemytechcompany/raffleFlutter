@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Largo máximo del premio: con más, la línea no cabe en el boleto que se
 /// comparte por WhatsApp.
@@ -23,11 +24,11 @@ class PrizeField extends StatelessWidget {
       maxLength: kPrizeMaxLength,
       textCapitalization: TextCapitalization.sentences,
       decoration: InputDecoration(
-        labelText: 'Premio (opcional)',
-        hintText: 'Ej.: Moto Yamaha FZ 2025',
+        labelText: context.l10n.prizeOptional,
+        hintText: context.l10n.prizeHint,
         // Corto a propósito: con el contador «0/80» al lado, un texto más
         // largo se cortaba en pantallas de 1080 px como la del Galaxy M31.
-        helperText: 'Sale en el boleto y en los mensajes.',
+        helperText: context.l10n.prizeHelper,
         prefixIcon: const Icon(Icons.card_giftcard),
         border: border,
       ),

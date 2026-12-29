@@ -6,6 +6,8 @@ import 'package:raffle/features/raffles/presentation/pages/about_page.dart';
 import 'package:raffle/features/tutorials/data/youtube_playlist_feed.dart';
 import 'package:raffle/features/tutorials/presentation/tutorials_section.dart';
 
+import '../helpers/l10n.dart';
+
 final video = TutorialVideo(
   id: 'video00001',
   title: 'Cómo crear una rifa',
@@ -31,6 +33,9 @@ Future<List<String>> pumpHelp(
   final opened = <String>[];
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: HelpPage(
         loadTutorials: () async => [video],
         onTutorialsShown: onTutorialsShown,

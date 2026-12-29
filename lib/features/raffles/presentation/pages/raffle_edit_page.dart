@@ -10,6 +10,7 @@ import 'package:raffle/features/raffles/presentation/widgets/price_change_dialog
 import 'package:raffle/features/raffles/presentation/widgets/prize_field.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'package:raffle/core/money/money.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
 
 class RaffleEditPage extends StatefulWidget {
@@ -114,7 +115,7 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo revisar los números vendidos: $e')),
+          SnackBar(content: Text(context.l10n.raffleSoldCheckError('$e'))),
         );
       }
       return null;
@@ -135,7 +136,7 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('✏️ Editar Rifa'),
+        title: Text(context.l10n.raffleEditTitle),
         centerTitle: true,
         elevation: 2,
       ),
@@ -190,7 +191,9 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'Tipo de Rifa: ${_gameType == 'lottery' ? 'Lotería Nacional' : 'Sorteo en la App'}',
+                        context.l10n.raffleTypeIs(_gameType == 'lottery'
+                            ? context.l10n.raffleTypeLottery
+                            : context.l10n.raffleTypeApp),
                         style: TextStyle(
                           fontWeight: FontWeight.w500,
                           color: Theme.of(context).primaryColor,
@@ -203,13 +206,13 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                 
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de la Rifa',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.raffleName,
                     prefixIcon: Icon(Icons.edit),
                   ),
                   validator: (value) {
                     if (value?.isEmpty ?? true) {
-                      return 'Por favor ingresa un nombre';
+                      return context.l10n.raffleNameRequired;
                     }
                     return null;
                   },
@@ -220,13 +223,13 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                 if (_gameType == 'lottery') ...[
                   TextFormField(
                     controller: _lotteryNumberController,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre de Lotería',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.raffleLotteryName,
                       prefixIcon: Icon(Icons.description),
                     ),
                     validator: (value) {
                       if (value?.isEmpty ?? true) {
-                        return 'Por favor ingresa el nombre de lotería';
+                        return context.l10n.raffleLotteryNameRequired;
                       }
                       return null;
                     },
@@ -236,17 +239,17 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                 TextFormField(
                   controller: _priceController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Precio por Ticket',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.raffleTicketPrice,
                     prefixIcon: Icon(Icons.attach_money),
                   ),
                   validator: (value) {
                     if (value?.isEmpty ?? true) {
-                      return 'Por favor ingresa el precio';
+                      return context.l10n.rafflePriceRequired;
                     }
-                    final price = double.tryParse(value!);
+                    final price = Money.tryParse(value!);
                     if (price == null || price <= 0) {
-                      return 'Por favor ingresa un precio válido';
+                      return context.l10n.rafflePriceInvalid;
                     }
                     return null;
                   },
@@ -254,9 +257,9 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                 const SizedBox(height: 16),
                 ListTile(
                   leading: const Icon(Icons.calendar_today),
-                  title: const Text('Fecha del Sorteo'),
+                  title: Text(context.l10n.drawDate),
                   subtitle: Text(
-                    '${_drawDate.day}/${_drawDate.month}/${_drawDate.year}',
+                    context.l10n.formatDate(_drawDate),
                   ),
                   onTap: () async {
                     // Sin esto, al cerrar el calendario el foco volvía al
@@ -285,8 +288,8 @@ class _RaffleEditPageState extends State<RaffleEditPage> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Guardar Cambios',
+                  child: Text(
+                    context.l10n.saveChanges,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

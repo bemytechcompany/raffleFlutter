@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raffle/features/raffles/domain/entities/raffle.dart';
 import 'package:raffle/features/raffles/presentation/selection/number_list_parser.dart';
 
+import '../helpers/l10n.dart';
+
 String twoDigits(int n) => n.toString().padLeft(2, '0');
 
 Raffle buildRaffle({String gameType = 'lottery', int totalTickets = 100}) {
@@ -106,7 +108,7 @@ void main() {
   group('mensajes', () {
     test('un solo número fuera de la rifa', () {
       expect(
-        describeOutOfRange(const [NumberRange(120, 120)], twoDigits),
+        describeOutOfRange(l10nEs, const [NumberRange(120, 120)], twoDigits),
         'El 120 no está en esta rifa',
       );
     });
@@ -114,6 +116,7 @@ void main() {
     test('varios fuera de la rifa, con rangos', () {
       expect(
         describeOutOfRange(
+          l10nEs,
           const [NumberRange(100, 105), NumberRange(120, 120)],
           twoDigits,
         ),
@@ -123,23 +126,24 @@ void main() {
 
     test('lo agregado se resume con rangos', () {
       expect(
-        describeAddedNumbers([5, 12, 40, 41], twoDigits),
+        describeAddedNumbers(l10nEs, [5, 12, 40, 41], twoDigits),
         '4 números agregados: 05, 12, 40–41',
       );
-      expect(describeAddedNumbers([7], twoDigits), '1 número agregado: 07');
+      expect(describeAddedNumbers(l10nEs, [7], twoDigits),
+          '1 número agregado: 07');
     });
 
     test('una lista larga se corta con «y N más»', () {
       final scattered = [for (var i = 0; i < 40; i += 2) i];
       expect(
-        shortNumberList(scattered, twoDigits, maxParts: 3),
+        shortNumberList(l10nEs, scattered, twoDigits, maxParts: 3),
         '00, 02, 04 y 17 más',
       );
     });
 
     test('para TalkBack los rangos se dicen con «a»', () {
       expect(
-        shortNumberList([1, 2, 3, 9], twoDigits, separator: ' a '),
+        shortNumberList(l10nEs, [1, 2, 3, 9], twoDigits, separator: ' a '),
         '01 a 03, 09',
       );
     });

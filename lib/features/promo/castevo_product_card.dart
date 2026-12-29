@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'castevo_brand.dart';
@@ -20,6 +21,7 @@ class CastevoProductCard extends StatelessWidget {
   static const double _logoWidth = _logoHeight * 484 / 147;
 
   Future<void> _open(BuildContext context) async {
+    final l10n = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
     var opened = false;
     try {
@@ -29,7 +31,7 @@ class CastevoProductCard extends StatelessWidget {
     }
     if (!opened) {
       messenger?.showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir castevo.com')),
+        SnackBar(content: Text(l10n.couldNotOpen('castevo.com'))),
       );
     }
   }
@@ -79,9 +81,8 @@ class CastevoProductCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Todo tu negocio, en un solo lugar: ventas, inventario y '
-              'clientes.',
+            Text(
+              context.l10n.promoCardBody,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 15),
             ),
             const SizedBox(height: 16),
@@ -99,7 +100,7 @@ class CastevoProductCard extends StatelessWidget {
                   const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
-              child: const Text('Visitar castevo.com'),
+              child: Text(context.l10n.promoVisit),
             ),
           ],
         ),

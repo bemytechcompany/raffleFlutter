@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
 import '../bloc/giveaway_bloc.dart';
@@ -41,7 +42,7 @@ class _GiveawayCreatePageState extends State<GiveawayCreatePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('🎁 Crear Sorteo'),
+        title: Text(context.l10n.giveawayCreateTitle),
         centerTitle: true,
         elevation: 2,
       ),
@@ -59,31 +60,31 @@ class _GiveawayCreatePageState extends State<GiveawayCreatePage> {
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    const Text(
-                      'Nuevo Giveaway',
+                    Text(
+                      context.l10n.giveawayNewHeading,
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
                     _buildTextField(
                       controller: _nameController,
-                      label: 'Nombre del Sorteo',
+                      label: context.l10n.giveawayName,
                       icon: Icons.card_giftcard,
                       validator: (value) => value == null || value.isEmpty
-                          ? 'Campo obligatorio'
+                          ? context.l10n.fieldRequired
                           : null,
                     ),
                     _buildTextField(
                       controller: _descriptionController,
-                      label: 'Descripción',
+                      label: context.l10n.description,
                       icon: Icons.description,
                       validator: (value) => value == null || value.isEmpty
-                          ? 'Campo obligatorio'
+                          ? context.l10n.fieldRequired
                           : null,
                       maxLines: 3,
                     ),
                     const SizedBox(height: 20),
-                    const Text('Fecha del sorteo',
+                    Text(context.l10n.giveawayDate,
                         style:
                             TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
@@ -91,8 +92,7 @@ class _GiveawayCreatePageState extends State<GiveawayCreatePage> {
                       onPressed: _pickDate,
                       icon: const Icon(Icons.date_range),
                       label: Text(_drawDate == null
-                          ? 'Seleccionar fecha'
-                          : '${_drawDate!.toLocal()}'.split(' ')[0]),
+                          ? context.l10n.selectDate : context.l10n.formatDate(_drawDate!)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.buttonGreenBackground,
                         foregroundColor: AppColors.buttonGreenForeground,
@@ -107,7 +107,7 @@ class _GiveawayCreatePageState extends State<GiveawayCreatePage> {
                     ElevatedButton.icon(
                       onPressed: _submit,
                       icon: const Icon(Icons.check),
-                      label: const Text('Crear Sorteo'),
+                      label: Text(context.l10n.giveawayCreate),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.black,
                         foregroundColor: Colors.white,

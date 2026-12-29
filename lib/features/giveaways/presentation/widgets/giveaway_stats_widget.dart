@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../bloc/participant_bloc.dart';
 
 class GiveawayStatsWidget extends StatelessWidget {
@@ -23,9 +24,9 @@ class GiveawayStatsWidget extends StatelessWidget {
           return Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _buildStatCard('Participantes', total),
-              _buildStatCard('Preseleccionados', preselected),
-              _buildStatCard('Ganadores', winners),
+              _buildStatCard(context.l10n.giveawayStatParticipants, total),
+              _buildStatCard(context.l10n.giveawayStatPreselected, preselected),
+              _buildStatCard(context.l10n.giveawayStatWinners, winners),
             ],
           );
         }
@@ -35,25 +36,32 @@ class GiveawayStatsWidget extends StatelessWidget {
   }
 
   Widget _buildStatCard(String title, int value) {
-    return Card(
-      color: Colors.grey[850],
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Text(
-              value.toString(),
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: const TextStyle(color: Colors.grey, fontSize: 12),
-            ),
-          ],
+    // Un tercio del ancho como mucho: con la letra grande las tres juntas no
+    // caben, y el título se encoge en vez de salirse.
+    return Flexible(
+      child: Card(
+        color: Colors.grey[850],
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Text(
+                value.toString(),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

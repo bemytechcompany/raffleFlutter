@@ -8,6 +8,8 @@ import 'package:raffle/features/raffles/presentation/bloc/raffle_event.dart';
 import 'package:raffle/features/raffles/presentation/bloc/raffle_state.dart';
 import 'package:raffle/features/raffles/presentation/widgets/prize_field.dart';
 import 'package:raffle/core/money/money.dart';
+import 'package:raffle/core/l10n/app_error.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/keyboard_dismissible.dart';
 import 'dart:math';
@@ -60,7 +62,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
   void _submit() {
     if (_drawDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor selecciona una fecha')),
+        SnackBar(content: Text(context.l10n.raffleSelectDateError)),
       );
       return;
     }
@@ -96,7 +98,9 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No se pudo crear la rifa: ${state.message}'),
+          content: Text(context.l10n.raffleCreateError(
+            describeError(context.l10n, state.message),
+          )),
           backgroundColor: AppColors.error,
         ),
       );
@@ -115,8 +119,8 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
       child: KeyboardDismissible(
         child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'Crear Nueva Rifa',
+          title: Text(
+            context.l10n.raffleCreateTitle,
             style: TextStyle(color: AppColors.text),
           ),
           backgroundColor: AppColors.primary,
@@ -149,12 +153,12 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                             : null,
                       ),
                       child: _selectedImage == null
-                          ? const Column(
+                          ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.add_a_photo, size: 50 ,color: AppColors.background,),
                                 SizedBox(height: 8),
-                                Text('Toca para agregar una imagen', style: TextStyle(color: AppColors.textBlack)),
+                                Text(context.l10n.raffleAddImage, style: TextStyle(color: AppColors.textBlack)),
                               ],
                             )
                           : null,
@@ -174,8 +178,8 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Información básica',
+                        Text(
+                          context.l10n.raffleBasicInfo,
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -185,7 +189,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                         TextFormField(
                           controller: _nameController,
                           decoration: InputDecoration(
-                            labelText: 'Nombre de la Rifa',
+                            labelText: context.l10n.raffleName,
                             prefixIcon: const Icon(Icons.edit),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
@@ -193,7 +197,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                           ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
-                              return 'Por favor ingresa un nombre';
+                              return context.l10n.raffleNameRequired;
                             }
                             return null;
                           },
@@ -210,7 +214,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                           controller: _priceController,
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            labelText: 'Precio por Boleto',
+                            labelText: context.l10n.raffleTicketPrice,
                             prefixIcon: const Icon(Icons.attach_money),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
@@ -218,14 +222,14 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                           ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
-                              return 'Por favor ingresa un precio';
+                              return context.l10n.rafflePriceRequired;
                             }
                             final priceMinor = Money.tryParse(value);
                             if (priceMinor == null) {
-                              return 'Por favor ingresa un número válido';
+                              return context.l10n.raffleNumberInvalid;
                             }
                             if (priceMinor <= 0) {
-                              return 'El precio debe ser mayor que 0';
+                              return context.l10n.rafflePricePositive;
                             }
                             return null;
                           },
@@ -247,8 +251,8 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Configuración del sorteo',
+                        Text(
+                          context.l10n.raffleDrawSettings,
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -258,20 +262,20 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                         DropdownButtonFormField<String>(
                           initialValue: _gameType,
                           decoration: InputDecoration(
-                            labelText: 'Tipo de Sorteo',
+                            labelText: context.l10n.raffleDrawType,
                             prefixIcon: const Icon(Icons.casino),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          items: const [
+                          items: [
                             DropdownMenuItem(
                               value: 'app',
-                              child: Text('Sorteo en la App'),
+                              child: Text(context.l10n.raffleTypeApp),
                             ),
                             DropdownMenuItem(
                               value: 'lottery',
-                              child: Text('Lotería Nacional'),
+                              child: Text(context.l10n.raffleTypeLottery),
                             ),
                           ],
                           onChanged: (value) {
@@ -289,24 +293,24 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                           DropdownButtonFormField<int>(
                             initialValue: _digitCount,
                             decoration: InputDecoration(
-                              labelText: 'Número de Dígitos',
+                              labelText: context.l10n.raffleDigitCount,
                               prefixIcon: const Icon(Icons.format_list_numbered),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
-                            items: const [
+                            items: [
                               DropdownMenuItem(
                                 value: 2,
-                                child: Text('2 dígitos (00-99)'),
+                                child: Text(context.l10n.raffleDigitOption(2, '00-99')),
                               ),
                               DropdownMenuItem(
                                 value: 3,
-                                child: Text('3 dígitos (000-999)'),
+                                child: Text(context.l10n.raffleDigitOption(3, '000-999')),
                               ),
                               DropdownMenuItem(
                                 value: 4,
-                                child: Text('4 dígitos (0000-9999)'),
+                                child: Text(context.l10n.raffleDigitOption(4, '0000-9999')),
                               ),
                             ],
                             onChanged: (value) {
@@ -321,7 +325,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                           TextFormField(
                             controller: _lotteryNumberController,
                             decoration: InputDecoration(
-                              labelText: 'Nombre de la lotería',
+                              labelText: context.l10n.raffleLotteryName,
                               prefixIcon: const Icon(Icons.confirmation_number),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -329,7 +333,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
-                                return 'Por favor ingresa el nombre de la loteria';
+                                return context.l10n.raffleLotteryNameRequired;
                               }
                               return null;
                             },
@@ -339,7 +343,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                             controller: _totalTicketsController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'Total de Boletos',
+                              labelText: context.l10n.raffleTotalTickets,
                               prefixIcon: const Icon(Icons.confirmation_number),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -347,17 +351,17 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
-                                return 'Por favor ingresa el total de boletos';
+                                return context.l10n.raffleTotalTicketsRequired;
                               }
                               final total = int.tryParse(value);
                               if (total == null) {
-                                return 'Por favor ingresa un número válido';
+                                return context.l10n.raffleNumberInvalid;
                               }
                               if (total <= 0) {
-                                return 'Debe haber al menos 1 boleto';
+                                return context.l10n.raffleMinTickets;
                               }
                               if (total > _maxTickets) {
-                                return 'Máximo $_maxTickets boletos';
+                                return context.l10n.raffleMaxTickets(_maxTickets);
                               }
                               return null;
                             },
@@ -379,8 +383,8 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                     leading: const Icon(Icons.calendar_today),
                     title: Text(
                       _drawDate == null
-                          ? 'Seleccionar Fecha del Sorteo'
-                          : 'Fecha: ${_drawDate!.day}/${_drawDate!.month}/${_drawDate!.year}',
+                          ? context.l10n.raffleSelectDrawDate
+                          : context.l10n.dateIs(context.l10n.formatDate(_drawDate!)),
                     ),
                     onTap: () async {
                       // Sin esto, al cerrar el calendario el foco volvía al
@@ -413,7 +417,7 @@ class _RaffleCreatePageState extends State<RaffleCreatePage> {
                     ),
                   ),
                   child: Text(
-                    _submitting ? 'Creando…' : 'Crear Rifa',
+                    _submitting ? context.l10n.raffleCreating : context.l10n.raffleCreate,
                     style: const TextStyle(fontSize: 16),
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raffle/features/alerts/data/notification_scheduler.dart';
 import 'package:raffle/features/alerts/domain/app_alert.dart';
 
+import '../helpers/l10n.dart';
 import 'alert_fakes.dart';
 
 AppAlert alertAt(
@@ -41,7 +42,7 @@ void main() {
         DateTime(2026, 12, 18, 9),
         type: AlertType.soldOut, // solo en la app
       ),
-    ], now: fixedNow);
+    ], now: fixedNow, l10n: l10nEs);
 
     expect(scheduled.map((n) => n.id), [11]);
     final notification = gateway.pending[11]!;
@@ -57,7 +58,8 @@ void main() {
         alertAt(i * 10, fixedNow.add(Duration(hours: i))),
     ];
 
-    final scheduled = await scheduler.syncAll(alerts, now: fixedNow);
+    final scheduled =
+        await scheduler.syncAll(alerts, now: fixedNow, l10n: l10nEs);
 
     expect(scheduled, hasLength(NotificationScheduler.maxPending));
     expect(gateway.pending, hasLength(60));
@@ -72,8 +74,8 @@ void main() {
       alertAt(12, DateTime(2026, 12, 19, 9), type: AlertType.drawOverdue),
     ];
 
-    await scheduler.syncAll(alerts, now: fixedNow);
-    await scheduler.syncAll(alerts, now: fixedNow);
+    await scheduler.syncAll(alerts, now: fixedNow, l10n: l10nEs);
+    await scheduler.syncAll(alerts, now: fixedNow, l10n: l10nEs);
 
     expect(gateway.calls, [
       'initialize',
@@ -87,7 +89,7 @@ void main() {
     expect(gateway.pending.keys, [11, 12]);
 
     // Si la rifa ya tiene ganador, su aviso desaparece al sincronizar.
-    await scheduler.syncAll([alerts.first], now: fixedNow);
+    await scheduler.syncAll([alerts.first], now: fixedNow, l10n: l10nEs);
     expect(gateway.pending.keys, [11]);
   });
 
@@ -95,7 +97,7 @@ void main() {
     final scheduled = await scheduler.syncAll([
       alertAt(12, DateTime(2026, 12, 21, 9), type: AlertType.drawOverdue),
       alertAt(12, DateTime(2026, 12, 18, 9), type: AlertType.drawOverdue),
-    ], now: fixedNow);
+    ], now: fixedNow, l10n: l10nEs);
 
     expect(scheduled.single.fireAt, DateTime(2026, 12, 18, 9));
   });
@@ -106,7 +108,7 @@ void main() {
     await scheduler.syncAll([
       alertAt(11, DateTime(2026, 12, 18, 9)),
       alertAt(21, DateTime(2026, 12, 18, 10)),
-    ], now: fixedNow);
+    ], now: fixedNow, l10n: l10nEs);
 
     expect(gateway.pending.keys, [21]);
   });
@@ -115,8 +117,9 @@ void main() {
     await scheduler.syncAll(
       [alertAt(11, DateTime(2026, 12, 18, 9))],
       now: fixedNow,
+      l10n: l10nEs,
     );
-    await scheduler.syncAll(const [], now: fixedNow);
+    await scheduler.syncAll(const [], now: fixedNow, l10n: l10nEs);
 
     expect(gateway.pending, isEmpty);
   });

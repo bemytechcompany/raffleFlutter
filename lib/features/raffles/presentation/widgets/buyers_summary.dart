@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:raffle/core/theme/app_colors.dart';
 import 'package:raffle/features/raffles/domain/entities/ticket_counts.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 /// Resumen de compradores de una rifa.
 ///
@@ -28,9 +29,8 @@ class BuyersSummary extends StatelessWidget {
     // que la tarjeta abre la lista.
     return Semantics(
       button: true,
-      label: 'Compradores. Total: ${buyers.total}. '
-          'Vendidas: ${buyers.sold}. Reservadas: ${buyers.reserved}. '
-          'Ver lista',
+      label: context.l10n.buyersSemantics(
+          buyers.total, buyers.sold, buyers.reserved),
       excludeSemantics: true,
       onTap: onTap,
       child: _buildCard(context, buyersCount),
@@ -50,8 +50,8 @@ class BuyersSummary extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Compradores',
+                  Text(
+                    context.l10n.buyers,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -74,8 +74,8 @@ class BuyersSummary extends StatelessWidget {
                         // Blanco y no el negro de los botones verdes: este
                         // fondo es verde al 10 % sobre gris oscuro, y el
                         // negro quedaba en 1,6:1; el blanco da ~13:1.
-                        const Text(
-                          'Ver lista',
+                        Text(
+                          context.l10n.buyersViewList,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -98,17 +98,17 @@ class BuyersSummary extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _CounterItem(
-                    label: 'Total',
+                    label: context.l10n.total,
                     count: buyersCount['total']!,
                     color: Colors.blue,
                   ),
                   _CounterItem(
-                    label: 'Vendidas',
+                    label: context.l10n.buyersSold,
                     count: buyersCount['sold']!,
                     color: Colors.green,
                   ),
                   _CounterItem(
-                    label: 'Reservadas',
+                    label: context.l10n.buyersReserved,
                     count: buyersCount['reserved']!,
                     color: Colors.orange,
                   ),

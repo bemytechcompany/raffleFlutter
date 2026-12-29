@@ -22,6 +22,8 @@ import 'package:raffle/features/raffles/presentation/widgets/bulk_assign_dialog.
 import 'package:raffle/features/raffles/presentation/widgets/buyer_ticket_dialog.dart';
 import 'package:raffle/features/raffles/presentation/widgets/selection_bar.dart';
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/app_error.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import 'dart:io';
 
 class RaffleDetailsPage extends StatefulWidget {
@@ -129,14 +131,13 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     _selection.start(tickets);
   }
 
-  static String _plural(int n, String one, String many) => n == 1 ? one : many;
-
   List<int> _idsOf(List<Ticket> tickets) =>
       [for (final t in tickets) if (t.id != null) t.id!];
 
   /// «Asignar a comprador»: pide estado, nombre y contacto, avisa si algún
   /// número ya es de otra persona y guarda todo junto.
   Future<void> _assignSelected() async {
+    final l10n = context.l10n;
     final current = raffle;
     if (current == null || _selection.isEmpty) return;
     final bloc = context.read<RaffleDetailsBloc>();
@@ -167,10 +168,13 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     );
     if (conflicts.isNotEmpty) {
       final replace = await _confirm(
-        title: 'Estos números ya tienen comprador',
-        message: '${describeConflicts(conflicts, current.formatTicketNumber)}'
-            '\n\n¿Reemplazarlos por ${result.name}?',
-        confirmLabel: 'Reemplazar',
+        title: l10n.assignConflictTitle,
+        message: l10n.assignConflictBody(
+          describeConflicts(
+              l10n, conflicts, current.formatTicketNumber),
+          result.name,
+        ),
+        confirmLabel: l10n.assignReplace,
       );
       if (replace != true || !mounted) return;
     }
@@ -184,12 +188,11 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     _selection.exit();
 
     final n = previous.length;
-    final verb = result.status == 'sold'
-        ? _plural(n, 'vendido a', 'vendidos a')
-        : _plural(n, 'reservado para', 'reservados para');
-    _showUndo(
+        _showUndo(
       messenger,
-      '$n ${_plural(n, 'número', 'números')} $verb ${result.name}',
+      result.status == 'sold'
+          ? l10n.assignSoldTo(n, result.name)
+          : l10n.assignReservedFor(n, result.name),
       previous,
       sendTicketTo: (name: result.name, contact: result.contact),
     );
@@ -197,6 +200,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
 
   /// «Liberar» siempre pregunta: borra el nombre y el contacto.
   Future<void> _releaseSelected() async {
+    final l10n = context.l10n;
     final current = raffle;
     if (current == null || _selection.isEmpty) return;
     final bloc = context.read<RaffleDetailsBloc>();
@@ -205,13 +209,13 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     final n = numbers.length;
 
     final ok = await _confirm(
-      title: 'Liberar $n ${_plural(n, 'número', 'números')}',
-      message: '${shortNumberList(numbers, current.formatTicketNumber)}\n\n'
-          'Se borrarán el nombre y el contacto de '
-          '${_plural(n, 'ese número', 'esos números')} y '
-          '${_plural(n, 'quedará disponible', 'quedarán disponibles')}. '
-          'Podrás deshacerlo justo después.',
-      confirmLabel: 'Liberar',
+      title: l10n.releaseTitle(n),
+      message: l10n.releaseBody(
+        shortNumberList(
+            l10n, numbers, current.formatTicketNumber),
+        n,
+      ),
+      confirmLabel: l10n.selectionRelease,
       destructive: true,
     );
     if (ok != true || !mounted) return;
@@ -223,7 +227,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     _selection.exit();
     _showUndo(
       messenger,
-      '${previous.length} ${_plural(previous.length, 'número liberado', 'números liberados')}',
+      l10n.releaseDone(previous.length),
       previous,
     );
   }
@@ -231,6 +235,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
   /// «Marcar pagados»: los reservados pasan a vendidos y cada uno conserva
   /// el nombre y el contacto que ya tenía.
   Future<void> _markSelectedPaid() async {
+    final l10n = context.l10n;
     if (_selection.isEmpty) return;
     final bloc = context.read<RaffleDetailsBloc>();
     final messenger = ScaffoldMessenger.of(context);
@@ -247,7 +252,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     final buyer = reserved.first;
     _showUndo(
       messenger,
-      '$n ${_plural(n, 'número marcado como pagado', 'números marcados como pagados')}',
+      l10n.markPaidDone(n),
       reserved,
       sendTicketTo: (
         name: buyer.buyerName ?? '',
@@ -287,6 +292,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
     List<Ticket> previous, {
     ({String name, String contact})? sendTicketTo,
   }) {
+    final l10n = context.l10n;
     final bloc = context.read<RaffleDetailsBloc>();
     // Con TalkBack el aviso no se cierra solo: ocho segundos no alcanzan
     // para llegar hasta «Deshacer» deslizando.
@@ -307,17 +313,17 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                 _sendTicketOf(sendTicketTo.name, sendTicketTo.contact);
               },
               style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-              child: const Text('Enviar boleto'),
+              child: Text(l10n.selectionSendTicket),
             ),
         ],
       ),
       action: SnackBarAction(
-        label: 'Deshacer',
+        label: l10n.undo,
         textColor: AppColors.primary,
         onPressed: () {
           bloc.add(RestoreTickets(previous));
           messenger.showSnackBar(
-            const SnackBar(content: Text('Cambio deshecho')),
+            SnackBar(content: Text(l10n.undoDone)),
           );
         },
       ),
@@ -338,7 +344,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -375,7 +381,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
             children: [
               IconButton(
                 icon: const Icon(Icons.close),
-                tooltip: 'Salir de la selección',
+                tooltip: context.l10n.selectionExit,
                 color: AppColors.text,
                 onPressed: _selection.exit,
               ),
@@ -384,7 +390,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    selectionTitle(_selection.count),
+                    context.l10n.selectionTitle(_selection.count),
                     style: const TextStyle(
                       color: AppColors.text,
                       fontSize: 20,
@@ -542,7 +548,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                         const SizedBox(width: 6),
                                         Flexible(
                                           child: Text(
-                                            'Premio: ${raffle!.prize!.trim()}',
+                                            context.l10n.prizeIs(raffle!.prize!.trim()),
                                             style: TextStyle(
                                               color: AppColors.text,
                                               fontSize: 16,
@@ -586,7 +592,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
-                                            'Ganador: ${raffle!.winningNumber}',
+                                            context.l10n.raffleWinnerIs(raffle!.winningNumber!),
                                             style: const TextStyle(
                                               color: Colors.black87,
                                               fontSize: 16,
@@ -686,7 +692,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                               children: [
                                 IconButton(
                                   icon: const Icon(Icons.arrow_back),
-                                  tooltip: 'Volver',
+                                  tooltip: context.l10n.back,
                                   color: AppColors.text,
                                   onPressed: () => Navigator.of(context).pop(),
                                 ),
@@ -712,13 +718,13 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     if (raffle?.status != 'expired') ...[
                                       IconButton(
                                         icon: const Icon(Icons.share),
-                                        tooltip: 'Compartir rifa',
+                                        tooltip: context.l10n.raffleShareTooltip,
                                         color: AppColors.text,
                                         onPressed: _openShareModal,
                                       ),
                                       IconButton(
                                         icon: const Icon(Icons.edit),
-                                        tooltip: 'Editar rifa',
+                                        tooltip: context.l10n.raffleEditTooltip,
                                         color: AppColors.text,
                                         onPressed: () async {
                                           // Los blocs se resuelven antes de
@@ -749,7 +755,7 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                                     ],
                                     IconButton(
                                       icon: const Icon(Icons.sync_alt),
-                                      tooltip: 'Cambiar estado de la rifa',
+                                      tooltip: context.l10n.raffleChangeStatusTooltip,
                                       color: AppColors.text,
                                       onPressed: () => setState(
                                           () => showStatusModal = true),
@@ -777,8 +783,8 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                       ),
                       onPressed: () => setState(() => showDeleteConfirm = true),
                       icon: const Icon(Icons.delete, color: AppColors.text),
-                      label: const Text(
-                        'Eliminar Rifa',
+                      label: Text(
+                        context.l10n.raffleDelete,
                         style: TextStyle(color: AppColors.text),
                       ),
                     ),
@@ -811,23 +817,22 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                 if (showDeleteConfirm)
                   AlertDialog(
                     backgroundColor: AppColors.backgroundModal,
-                    title: const Text(
-                      'Eliminar Rifa',
+                    title: Text(
+                      context.l10n.raffleDelete,
                       style: TextStyle(color: AppColors.text),
                     ),
                     // A diferencia de los sorteos, esto no borra nada de
                     // verdad: manda la rifa a la papelera y se puede restaurar.
-                    content: const Text(
-                      '¿Seguro que quieres eliminar esta rifa? '
-                      'Se moverá a la papelera y podrás restaurarla desde allí.',
+                    content: Text(
+                      context.l10n.raffleDeleteConfirm,
                       style: TextStyle(color: AppColors.textSecondary),
                     ),
                     actions: [
                       TextButton(
                         onPressed: () =>
                             setState(() => showDeleteConfirm = false),
-                        child: const Text(
-                          'Cancelar',
+                        child: Text(
+                          context.l10n.cancel,
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
                       ),
@@ -836,8 +841,8 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.error,
                         ),
-                        child: const Text(
-                          'Eliminar',
+                        child: Text(
+                          context.l10n.delete,
                           style: TextStyle(color: AppColors.text),
                         ),
                       ),
@@ -850,15 +855,16 @@ class _RaffleDetailsPageState extends State<RaffleDetailsPage> {
           if (state is RaffleDetailsError) {
             return Center(
               child: Text(
-                'Error: ${state.message}',
+                context.l10n.errorWithDetail(
+                    describeError(context.l10n, state.message)),
                 style: const TextStyle(color: AppColors.error),
               ),
             );
           }
 
-          return const Center(
+          return Center(
             child: Text(
-              'Algo salió mal',
+              context.l10n.errorSomethingWrong,
               style: TextStyle(color: AppColors.textSecondary),
             ),
           );

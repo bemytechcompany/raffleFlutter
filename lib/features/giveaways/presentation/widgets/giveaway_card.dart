@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import '../../domain/entities/giveaway.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -63,7 +64,7 @@ class GiveawayCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                _translateStatus(giveaway.status),
+                _translateStatus(context, giveaway.status),
                 style: const TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
@@ -74,18 +75,18 @@ class GiveawayCard extends StatelessWidget {
             // lo único que la pantalla no dejaba hacer con un sorteo.
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert, color: Colors.grey),
-              tooltip: 'Opciones del sorteo',
+              tooltip: context.l10n.giveawayOptions,
               onSelected: (value) {
                 if (value == 'delete') onDelete();
               },
-              itemBuilder: (context) => const [
+              itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'delete',
                   child: Row(
                     children: [
                       Icon(Icons.delete_outline, color: Colors.redAccent),
                       SizedBox(width: 12),
-                      Text('Eliminar'),
+                      Text(context.l10n.delete),
                     ],
                   ),
                 ),
@@ -97,15 +98,15 @@ class GiveawayCard extends StatelessWidget {
     );
   }
 
-  String _translateStatus(String status) {
+  String _translateStatus(BuildContext context, String status) {
     switch (status.toLowerCase()) {
       case 'completed':
-        return 'Completado';
+        return context.l10n.giveawayStatusCompleted;
       case 'cancelled':
-        return 'Cancelado';
+        return context.l10n.giveawayStatusCancelled;
       case 'pending':
       default:
-        return 'Pendiente';
+        return context.l10n.giveawayStatusPending;
     }
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/giveaway.dart';
 import '../bloc/giveaway_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 class GiveawayStatusWidget extends StatelessWidget {
   final Giveaway giveaway;
@@ -27,8 +28,8 @@ class GiveawayStatusWidget extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Estado',
+                Text(
+                  context.l10n.status,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
@@ -36,7 +37,7 @@ class GiveawayStatusWidget extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        _translateStatus(updatedGiveaway.status),
+                        _translateStatus(context, updatedGiveaway.status),
                         style: TextStyle(
                           color: _getStatusColor(updatedGiveaway.status),
                           fontWeight: FontWeight.bold,
@@ -45,7 +46,7 @@ class GiveawayStatusWidget extends StatelessWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      tooltip: 'Cambiar estado del sorteo',
+                      tooltip: context.l10n.giveawayChangeStatus,
                       onSelected: (value) {
                         context.read<GiveawayBloc>().add(
                               UpdateGiveawayStatusEvent(
@@ -55,17 +56,17 @@ class GiveawayStatusWidget extends StatelessWidget {
                             );
                       },
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'pending',
-                          child: Text('Pendiente'),
+                          child: Text(context.l10n.giveawayStatusPending),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'completed',
-                          child: Text('Completado'),
+                          child: Text(context.l10n.giveawayStatusCompleted),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'cancelled',
-                          child: Text('Cancelado'),
+                          child: Text(context.l10n.giveawayStatusCancelled),
                         ),
                       ],
                       child: const Icon(Icons.more_vert),
@@ -92,15 +93,15 @@ class GiveawayStatusWidget extends StatelessWidget {
     }
   }
 
-  String _translateStatus(String status) {
+  String _translateStatus(BuildContext context, String status) {
     switch (status.toLowerCase()) {
       case 'completed':
-        return 'Completado';
+        return context.l10n.giveawayStatusCompleted;
       case 'cancelled':
-        return 'Cancelado';
+        return context.l10n.giveawayStatusCancelled;
       case 'pending':
       default:
-        return 'Pendiente';
+        return context.l10n.giveawayStatusPending;
     }
   }
 }

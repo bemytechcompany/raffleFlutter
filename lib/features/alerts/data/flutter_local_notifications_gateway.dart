@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -53,7 +54,10 @@ class FlutterLocalNotificationsGateway implements NotificationGateway {
       ),
       onDidReceiveNotificationResponse: (response) => onTap(response.payload),
     );
+  }
 
+  @override
+  Future<void> createChannels(AppLocalizations l10n) async {
     // Se crean todos los canales de una vez para que aparezcan en los ajustes
     // de Android aunque todavía no haya salido ninguna notificación de ese
     // tipo.
@@ -62,8 +66,8 @@ class FlutterLocalNotificationsGateway implements NotificationGateway {
       for (final channel in AlertChannel.values) {
         await android.createNotificationChannel(AndroidNotificationChannel(
           channel.id,
-          channel.label,
-          description: channel.description,
+          channel.label(l10n),
+          description: channel.description(l10n),
           importance: _importance(channel),
         ));
       }
@@ -104,7 +108,10 @@ class FlutterLocalNotificationsGateway implements NotificationGateway {
   Future<void> cancelPending() => _plugin.cancelAllPendingNotifications();
 
   @override
-  Future<void> schedule(ScheduledNotification notification) {
+  Future<void> schedule(
+    ScheduledNotification notification,
+    AppLocalizations l10n,
+  ) {
     final channel = notification.channel;
     return _plugin.zonedSchedule(
       id: notification.id,
@@ -115,8 +122,8 @@ class FlutterLocalNotificationsGateway implements NotificationGateway {
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           channel.id,
-          channel.label,
-          channelDescription: channel.description,
+          channel.label(l10n),
+          channelDescription: channel.description(l10n),
           importance: _importance(channel),
           priority: channel == AlertChannel.draws
               ? Priority.high

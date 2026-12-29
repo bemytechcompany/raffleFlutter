@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:raffle/core/money/money.dart';
 import 'package:raffle/core/theme/app_colors.dart';
+import 'package:raffle/core/l10n/l10n.dart';
 
 import '../../domain/buyer_identity.dart';
 import '../../domain/entities/raffle.dart';
@@ -65,9 +66,9 @@ class _BulkAssignDialogState extends State<BulkAssignDialog> {
     // después no hay a quién cobrarle ni a quién mandarle el boleto.
     setState(() {
       _nameError =
-          name.isEmpty ? 'El nombre del comprador es obligatorio' : null;
+          name.isEmpty ? context.l10n.buyerNameRequired : null;
       _contactError =
-          contact.isEmpty ? 'La información de contacto es obligatoria' : null;
+          contact.isEmpty ? context.l10n.buyerContactRequired : null;
     });
     if (_nameError != null || _contactError != null) return;
 
@@ -81,32 +82,37 @@ class _BulkAssignDialogState extends State<BulkAssignDialog> {
   Widget build(BuildContext context) {
     final count = widget.numbers.length;
     final price = widget.raffle.priceMinor;
-    final noun = count == 1 ? 'número' : 'números';
 
     return AlertDialog(
-      title: const Text('Asignar a comprador'),
+      title: Text(context.l10n.selectionAssign),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '$count $noun: '
-              '${shortNumberList(widget.numbers, widget.raffle.formatTicketNumber)}',
+              context.l10n.assignSummary(
+                count,
+                shortNumberList(
+                  context.l10n,
+                  widget.numbers,
+                  widget.raffle.formatTicketNumber,
+                ),
+              ),
               style: const TextStyle(color: AppColors.text),
             ),
             const SizedBox(height: 16),
             // El segmento elegido lleva una marca, no solo otro color.
             SegmentedButton<String>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: 'reserved',
-                  label: Text('Reservado'),
+                  label: Text(context.l10n.statusReserved),
                   icon: Icon(Icons.bookmark),
                 ),
                 ButtonSegment(
                   value: 'sold',
-                  label: Text('Vendido'),
+                  label: Text(context.l10n.statusSold),
                   icon: Icon(Icons.paid),
                 ),
               ],
@@ -124,7 +130,7 @@ class _BulkAssignDialogState extends State<BulkAssignDialog> {
                 _contactError = null;
               }),
               decoration: InputDecoration(
-                labelText: 'Nombre del comprador',
+                labelText: context.l10n.buyerName,
                 errorText: _nameError,
               ),
             ),
@@ -132,15 +138,18 @@ class _BulkAssignDialogState extends State<BulkAssignDialog> {
             TextField(
               controller: _contactCtrl,
               decoration: InputDecoration(
-                labelText: 'Información de contacto',
+                labelText: context.l10n.buyerContact,
                 errorText: _contactError,
               ),
               onSubmitted: (_) => _save(),
             ),
             const SizedBox(height: 16),
             Text(
-              '$count $noun × ${Money.format(price)} = '
-              '${Money.format(price * count)}',
+              context.l10n.selectionTotal(
+                context.l10n.numberCount(count),
+                Money.format(price),
+                Money.format(price * count),
+              ),
               style: const TextStyle(
                 color: AppColors.text,
                 fontWeight: FontWeight.bold,
@@ -152,7 +161,7 @@ class _BulkAssignDialogState extends State<BulkAssignDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(context.l10n.cancel),
         ),
         ElevatedButton(
           onPressed: _save,
@@ -161,7 +170,7 @@ class _BulkAssignDialogState extends State<BulkAssignDialog> {
             foregroundColor: AppColors.buttonGreenForeground,
             side: const BorderSide(color: AppColors.buttonGreenBorder),
           ),
-          child: const Text('Guardar'),
+          child: Text(context.l10n.save),
         ),
       ],
     );
